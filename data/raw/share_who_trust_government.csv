@@ -1,0 +1,108 @@
+entity,code,year,trust_the_national_government_in_this_country,owid_region
+Albania,ALB,2020,41.4,Europe
+Algeria,DZA,2020,47.8,Africa
+Argentina,ARG,2020,43.9,South America
+Australia,AUS,2020,69.5,Oceania
+Austria,AUT,2020,73.4,Europe
+Bangladesh,BGD,2020,83,Asia
+Belgium,BEL,2020,54.9,Europe
+Benin,BEN,2020,56.8,Africa
+Bolivia,BOL,2020,42.3,South America
+Bosnia and Herzegovina,BIH,2020,24.8,Europe
+Brazil,BRA,2020,40.6,South America
+Bulgaria,BGR,2020,40.4,Europe
+Burkina Faso,BFA,2020,55.7,Africa
+Cambodia,KHM,2020,83.8,Asia
+Cameroon,CMR,2020,25.5,Africa
+Canada,CAN,2020,72.6,North America
+Chile,CHL,2020,27.7,South America
+Colombia,COL,2020,43,South America
+Congo,COG,2020,51.5,Africa
+Costa Rica,CRI,2020,44.9,North America
+Cote d'Ivoire,CIV,2020,40,Africa
+Croatia,HRV,2020,42,Europe
+Cyprus,CYP,2020,45.2,Europe
+Czechia,CZE,2020,45.8,Europe
+Denmark,DNK,2020,79.3,Europe
+Dominican Republic,DOM,2020,72.7,North America
+Ecuador,ECU,2020,25.8,South America
+Egypt,EGY,2020,72.2,Africa
+El Salvador,SLV,2020,78.5,North America
+Estonia,EST,2020,56,Europe
+Ethiopia,ETH,2020,78.1,Africa
+Finland,FIN,2020,80.7,Europe
+France,FRA,2020,56.3,Europe
+Gabon,GAB,2020,33.5,Africa
+Georgia,GEO,2020,57.6,Asia
+Germany,DEU,2020,82,Europe
+Ghana,GHA,2020,60.6,Africa
+Greece,GRC,2020,40.7,Europe
+Guinea,GIN,2020,30.8,Africa
+Hong Kong,HKG,2020,40,Asia
+Hungary,HUN,2020,48.6,Europe
+India,IND,2020,66,Asia
+Indonesia,IDN,2020,60.9,Asia
+Iran,IRN,2020,45.8,Asia
+Iraq,IRQ,2020,34.3,Asia
+Ireland,IRL,2020,79.5,Europe
+Israel,ISR,2020,51.1,Asia
+Italy,ITA,2020,52.3,Europe
+Japan,JPN,2020,49.5,Asia
+Jordan,JOR,2020,70.4,Asia
+Kazakhstan,KAZ,2020,72.2,Asia
+Kenya,KEN,2020,49.6,Africa
+Kosovo,OWID_KOS,2020,26.3,Europe
+Kyrgyzstan,KGZ,2020,57.6,Asia
+Laos,LAO,2020,76.4,Asia
+Latvia,LVA,2020,39.6,Europe
+Lebanon,LBN,2020,15.8,Asia
+Lithuania,LTU,2020,55.1,Europe
+Malaysia,MYS,2020,57.6,Asia
+Mali,MLI,2020,48.4,Africa
+Malta,MLT,2020,80.3,Europe
+Mauritius,MUS,2020,53.7,Africa
+Mexico,MEX,2020,54.1,North America
+Moldova,MDA,2020,17.8,Europe
+Mongolia,MNG,2020,54.8,Asia
+Montenegro,MNE,2020,43.2,Europe
+Morocco,MAR,2020,45.3,Africa
+Myanmar,MMR,2020,91.8,Asia
+Namibia,NAM,2020,42.9,Africa
+Nepal,NPL,2020,50.2,Asia
+Netherlands,NLD,2020,78.5,Europe
+New Zealand,NZL,2020,83.7,Oceania
+Nicaragua,NIC,2020,54.4,North America
+Nigeria,NGA,2020,23.1,Africa
+North Macedonia,MKD,2020,37.2,Europe
+Norway,NOR,2020,94.3,Europe
+Paraguay,PRY,2020,34.4,South America
+Peru,PER,2020,45.6,South America
+Philippines,PHL,2020,82.9,Asia
+Poland,POL,2020,33.6,Europe
+Portugal,PRT,2020,47.7,Europe
+Romania,ROU,2020,24.3,Europe
+Russia,RUS,2020,47,Europe
+Senegal,SEN,2020,56.6,Africa
+Serbia,SRB,2020,57,Europe
+Slovakia,SVK,2020,53.5,Europe
+Slovenia,SVN,2020,48.1,Europe
+South Africa,ZAF,2020,50.9,Africa
+South Korea,KOR,2020,52.8,Asia
+Spain,ESP,2020,48.2,Europe
+Sri Lanka,LKA,2020,76.3,Asia
+Sweden,SWE,2020,64.7,Europe
+Switzerland,CHE,2020,93.3,Europe
+Taiwan,TWN,2020,65.4,Asia
+Tanzania,TZA,2020,89.9,Africa
+Thailand,THA,2020,55.6,Asia
+Tunisia,TUN,2020,26.1,Africa
+Turkey,TUR,2020,54.9,Asia
+Uganda,UGA,2020,46.9,Africa
+Ukraine,UKR,2020,28,Europe
+United Kingdom,GBR,2020,47.7,Europe
+United States,USA,2020,52.5,North America
+Uruguay,URY,2020,70.2,South America
+Uzbekistan,UZB,2020,94.5,Asia
+Venezuela,VEN,2020,30.9,South America
+Zambia,ZMB,2020,47.1,Africa
+Zimbabwe,ZWE,2020,69,Africa

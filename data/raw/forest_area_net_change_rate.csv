@@ -1,0 +1,739 @@
+entity,code,year,_15_2_1__ag_lnd_frstchg
+Afghanistan,AFG,2000,0
+Afghanistan,AFG,2015,0
+Afghanistan,AFG,2025,0
+Africa (UN),UN_AFR,2000,-0.43
+Africa (UN),UN_AFR,2015,-0.5
+Africa (UN),UN_AFR,2025,-0.44
+Albania,ALB,2000,-0.25
+Albania,ALB,2015,0.24
+Albania,ALB,2025,1.67
+Algeria,DZA,2000,-0.04
+Algeria,DZA,2015,-0.04
+Algeria,DZA,2025,-0.04
+American Samoa,ASM,2000,-0.19
+American Samoa,ASM,2015,-0.74
+American Samoa,ASM,2025,0
+Andorra,AND,2000,-0.23
+Andorra,AND,2015,0.38
+Andorra,AND,2025,-0.04
+Angola,AGO,2000,-0.2
+Angola,AGO,2015,-0.7
+Angola,AGO,2025,-0.77
+Anguilla,AIA,2000,0
+Anguilla,AIA,2015,0
+Anguilla,AIA,2025,0
+Antigua and Barbuda,ATG,2000,-0.67
+Antigua and Barbuda,ATG,2015,-0.74
+Antigua and Barbuda,ATG,2025,-0.81
+Argentina,ARG,2000,-0.46
+Argentina,ARG,2015,-0.65
+Argentina,ARG,2025,-0.39
+Armenia,ARM,2000,-0.06
+Armenia,ARM,2015,0.03
+Armenia,ARM,2025,0
+Aruba,ABW,2000,0
+Aruba,ABW,2015,0
+Aruba,ABW,2025,0
+Asia (UN),UN_ASI,2000,-0.07
+Asia (UN),UN_ASI,2015,0.4
+Asia (UN),UN_ASI,2025,0.26
+Australia,AUS,2000,-0.12
+Australia,AUS,2015,-0.02
+Australia,AUS,2025,0.08
+Australia and New Zealand (UN SDG),UNSDG_ANZ,2000,-0.08
+Australia and New Zealand (UN SDG),UNSDG_ANZ,2015,-0.02
+Australia and New Zealand (UN SDG),UNSDG_ANZ,2025,0.11
+Austria,AUT,2000,0.16
+Austria,AUT,2015,0.06
+Austria,AUT,2025,0.07
+Azerbaijan,AZE,2000,0.44
+Azerbaijan,AZE,2015,0.59
+Azerbaijan,AZE,2025,1.19
+Bahamas,BHS,2000,0
+Bahamas,BHS,2015,0
+Bahamas,BHS,2025,0
+Bahrain,BHR,2000,0
+Bahrain,BHR,2015,0
+Bahrain,BHR,2025,12.3
+Bangladesh,BGD,2000,-0.33
+Bangladesh,BGD,2015,-0.13
+Bangladesh,BGD,2025,-0.05
+Barbados,BRB,2000,0
+Barbados,BRB,2015,0
+Barbados,BRB,2025,0
+Belarus,BLR,2000,0.62
+Belarus,BLR,2015,0.28
+Belarus,BLR,2025,0.39
+Belgium,BEL,2000,-0.15
+Belgium,BEL,2015,0.22
+Belgium,BEL,2025,-0.28
+Belize,BLZ,2000,-0.49
+Belize,BLZ,2015,-0.52
+Belize,BLZ,2025,-0.56
+Benin,BEN,2000,-2.05
+Benin,BEN,2015,-3.16
+Benin,BEN,2025,-1.12
+Bermuda,BMU,2000,0
+Bermuda,BMU,2015,0
+Bermuda,BMU,2025,0
+Bhutan,BTN,2000,0.39
+Bhutan,BTN,2015,0.27
+Bhutan,BTN,2025,-0.15
+Bolivia,BOL,2000,-0.44
+Bolivia,BOL,2015,-0.28
+Bolivia,BOL,2025,-0.42
+Bonaire Sint Eustatius and Saba,BES,2000,0
+Bonaire Sint Eustatius and Saba,BES,2015,0
+Bonaire Sint Eustatius and Saba,BES,2025,0
+Bosnia and Herzegovina,BIH,2000,-0.45
+Bosnia and Herzegovina,BIH,2015,0.15
+Bosnia and Herzegovina,BIH,2025,0.01
+Botswana,BWA,2000,0
+Botswana,BWA,2015,0
+Botswana,BWA,2025,0
+Brazil,BRA,2000,-0.98
+Brazil,BRA,2015,-0.56
+Brazil,BRA,2025,-0.59
+British Virgin Islands,VGB,2000,-0.01
+British Virgin Islands,VGB,2015,-0.01
+British Virgin Islands,VGB,2025,0
+Brunei,BRN,2000,-0.39
+Brunei,BRN,2015,-0.29
+Brunei,BRN,2025,0
+Bulgaria,BGR,2000,0.14
+Bulgaria,BGR,2015,0.85
+Bulgaria,BGR,2025,0.32
+Burkina Faso,BFA,2000,-2.6
+Burkina Faso,BFA,2015,-2.39
+Burkina Faso,BFA,2025,-3.1
+Burundi,BDI,2000,-3.48
+Burundi,BDI,2015,2.47
+Burundi,BDI,2025,0
+Cambodia,KHM,2000,-0.21
+Cambodia,KHM,2015,-1.31
+Cambodia,KHM,2025,-3.29
+Cameroon,CMR,2000,-0.41
+Cameroon,CMR,2015,-0.31
+Cameroon,CMR,2025,-0.74
+Canada,CAN,2000,-0.01
+Canada,CAN,2015,0.14
+Canada,CAN,2025,0.02
+Cape Verde,CPV,2000,1.24
+Cape Verde,CPV,2015,1.13
+Cape Verde,CPV,2025,1.3
+Cayman Islands,CYM,2000,-0.15
+Cayman Islands,CYM,2015,-0.11
+Cayman Islands,CYM,2025,0
+Central African Republic,CAF,2000,-0.08
+Central African Republic,CAF,2015,-0.08
+Central African Republic,CAF,2025,-0.1
+Central and Southern Asia (UN SDG),UNSDG_CSA,2000,0.39
+Central and Southern Asia (UN SDG),UNSDG_CSA,2015,0.24
+Central and Southern Asia (UN SDG),UNSDG_CSA,2025,0.25
+Chad,TCD,2000,-0.58
+Chad,TCD,2015,-1.73
+Chad,TCD,2025,-2.99
+Chile,CHL,2000,0.36
+Chile,CHL,2015,0.3
+Chile,CHL,2025,-0.03
+China,CHN,2000,1.2
+China,CHN,2015,1.16
+China,CHN,2025,0.77
+Colombia,COL,2000,-0.4
+Colombia,COL,2015,-0.17
+Colombia,COL,2025,-0.25
+Comoros,COM,2000,-0.97
+Comoros,COM,2015,-1.41
+Comoros,COM,2025,-0.35
+Congo,COG,2000,-0.05
+Congo,COG,2015,-0.07
+Congo,COG,2025,-0.03
+Cook Islands,COK,2000,0.43
+Cook Islands,COK,2015,0.01
+Cook Islands,COK,2025,0
+Costa Rica,CRI,2000,0.32
+Costa Rica,CRI,2015,0.24
+Costa Rica,CRI,2025,0.12
+Cote d'Ivoire,CIV,2000,-2.93
+Cote d'Ivoire,CIV,2015,-2.15
+Cote d'Ivoire,CIV,2025,-1.63
+Croatia,HRV,2000,0.19
+Croatia,HRV,2015,0.13
+Croatia,HRV,2025,0.13
+Cuba,CUB,2000,1.56
+Cuba,CUB,2015,1.78
+Cuba,CUB,2025,0.29
+Curacao,CUW,2000,0
+Curacao,CUW,2015,0
+Curacao,CUW,2025,0
+Cyprus,CYP,2000,0.63
+Cyprus,CYP,2015,0.04
+Cyprus,CYP,2025,-0.06
+Czechia,CZE,2000,0.09
+Czechia,CZE,2015,0.06
+Czechia,CZE,2025,0.26
+Democratic Republic of Congo,COD,2000,-0.43
+Democratic Republic of Congo,COD,2015,-0.53
+Democratic Republic of Congo,COD,2025,-0.2
+Denmark,DNK,2000,0.73
+Denmark,DNK,2015,0.59
+Denmark,DNK,2025,0.29
+Djibouti,DJI,2000,0
+Djibouti,DJI,2015,0.06
+Djibouti,DJI,2025,0.48
+Dominica,DMA,2000,-0.05
+Dominica,DMA,2015,-0.09
+Dominica,DMA,2025,-0.08
+Dominican Republic,DOM,2000,0.16
+Dominican Republic,DOM,2015,0.15
+Dominican Republic,DOM,2025,0.19
+East Timor,TLS,2000,-0.13
+East Timor,TLS,2015,-0.13
+East Timor,TLS,2025,-0.11
+Eastern and South-Eastern Asia (UN SDG),UNSDG_ESEA,2000,-0.2
+Eastern and South-Eastern Asia (UN SDG),UNSDG_ESEA,2015,0.45
+Eastern and South-Eastern Asia (UN SDG),UNSDG_ESEA,2025,0.26
+Ecuador,ECU,2000,-0.63
+Ecuador,ECU,2015,-0.46
+Ecuador,ECU,2025,-0.4
+Egypt,EGY,2000,0
+Egypt,EGY,2015,0.28
+Egypt,EGY,2025,0.07
+El Salvador,SLV,2000,-0.41
+El Salvador,SLV,2015,-0.28
+El Salvador,SLV,2025,0.12
+Equatorial Guinea,GNQ,2000,-0.31
+Equatorial Guinea,GNQ,2015,-0.33
+Equatorial Guinea,GNQ,2025,-0.34
+Eritrea,ERI,2000,-0.37
+Eritrea,ERI,2015,-0.39
+Eritrea,ERI,2025,-0.41
+Estonia,EST,2000,0.15
+Estonia,EST,2015,0.52
+Estonia,EST,2025,0.18
+Eswatini,SWZ,2000,-0.31
+Eswatini,SWZ,2015,-0.33
+Eswatini,SWZ,2025,-0.34
+Ethiopia,ETH,2000,-0.26
+Ethiopia,ETH,2015,-0.25
+Ethiopia,ETH,2025,-0.01
+Europe (UN),UN_EUR,2000,0.08
+Europe (UN),UN_EUR,2015,0.12
+Europe (UN),UN_EUR,2025,0.14
+Europe and Northern America (UN SDG),UNSDG_ENA,2000,0.05
+Europe and Northern America (UN SDG),UNSDG_ENA,2015,0.13
+Europe and Northern America (UN SDG),UNSDG_ENA,2025,0.08
+Faroe Islands,FRO,2000,0
+Faroe Islands,FRO,2015,0
+Faroe Islands,FRO,2025,0
+Fiji,FJI,2000,0.69
+Fiji,FJI,2015,0.53
+Fiji,FJI,2025,0.42
+Finland,FIN,2000,0.26
+Finland,FIN,2015,-0.01
+Finland,FIN,2025,0.06
+France,FRA,2000,0.58
+France,FRA,2015,0.65
+France,FRA,2025,0.56
+French Guiana,GUF,2000,-0.06
+French Guiana,GUF,2015,-0.05
+French Guiana,GUF,2025,-0.05
+French Polynesia,PYF,2000,0.28
+French Polynesia,PYF,2015,0.04
+French Polynesia,PYF,2025,0
+Gabon,GAB,2000,-0.03
+Gabon,GAB,2015,-0.02
+Gabon,GAB,2025,-0.03
+Gambia,GMB,2000,-1.46
+Gambia,GMB,2015,-1.83
+Gambia,GMB,2025,-2.55
+Georgia,GEO,2000,0.03
+Georgia,GEO,2015,0.13
+Georgia,GEO,2025,0
+Germany,DEU,2000,0.05
+Germany,DEU,2015,0.05
+Germany,DEU,2025,0.04
+Ghana,GHA,2000,0.6
+Ghana,GHA,2015,0.56
+Ghana,GHA,2025,0.52
+Greece,GRC,2000,0
+Greece,GRC,2015,0.67
+Greece,GRC,2025,1.51
+Greenland,GRL,2000,0
+Greenland,GRL,2015,0
+Greenland,GRL,2025,0
+Grenada,GRD,2000,0
+Grenada,GRD,2015,0
+Grenada,GRD,2025,0
+Guadeloupe,GLP,2000,-0.12
+Guadeloupe,GLP,2015,0.06
+Guadeloupe,GLP,2025,0.36
+Guam,GUM,2000,0
+Guam,GUM,2015,1.1
+Guam,GUM,2025,0
+Guatemala,GTM,2000,-1.37
+Guatemala,GTM,2015,-0.93
+Guatemala,GTM,2025,-0.38
+Guernsey,GGY,2000,0
+Guernsey,GGY,2015,4.41
+Guernsey,GGY,2025,1.13
+Guinea,GIN,2000,-0.97
+Guinea,GIN,2015,-1.11
+Guinea,GIN,2025,-1.28
+Guinea-Bissau,GNB,2000,-0.22
+Guinea-Bissau,GNB,2015,-0.2
+Guinea-Bissau,GNB,2025,-0.2
+Guyana,GUY,2000,-0.02
+Guyana,GUY,2015,-0.04
+Guyana,GUY,2025,-0.05
+Haiti,HTI,2000,0.4
+Haiti,HTI,2015,-0.35
+Haiti,HTI,2025,0.21
+Honduras,HND,2000,-0.69
+Honduras,HND,2015,-0.59
+Honduras,HND,2025,-1.07
+Hungary,HUN,2000,0.58
+Hungary,HUN,2015,0.47
+Hungary,HUN,2025,0.13
+Iceland,ISL,2000,6.04
+Iceland,ISL,2015,3.4
+Iceland,ISL,2025,1.45
+India,IND,2000,0.56
+India,IND,2015,0.31
+India,IND,2025,0.27
+Indonesia,IDN,2000,-2.32
+Indonesia,IDN,2015,0.22
+Indonesia,IDN,2025,0.1
+Iran,IRN,2000,0
+Iran,IRN,2015,0
+Iran,IRN,2025,0
+Iraq,IRQ,2000,0.17
+Iraq,IRQ,2015,-0.5
+Iraq,IRQ,2025,-0.91
+Ireland,IRL,2000,3.16
+Ireland,IRL,2015,1.21
+Ireland,IRL,2025,0.99
+Isle of Man,IMN,2000,0
+Isle of Man,IMN,2015,0
+Isle of Man,IMN,2025,0.11
+Israel,ISR,2000,1.49
+Israel,ISR,2015,0.5
+Israel,ISR,2025,-0.95
+Italy,ITA,2000,0.98
+Italy,ITA,2015,0.42
+Italy,ITA,2025,0.56
+Jamaica,JAM,2000,0.04
+Jamaica,JAM,2015,0.71
+Jamaica,JAM,2025,1.66
+Japan,JPN,2000,-0.03
+Japan,JPN,2015,0.02
+Japan,JPN,2025,-0.01
+Jersey,JEY,2000,0
+Jersey,JEY,2015,0
+Jersey,JEY,2025,1.26
+Jordan,JOR,2000,0
+Jordan,JOR,2015,0
+Jordan,JOR,2025,0
+Kazakhstan,KAZ,2000,-0.02
+Kazakhstan,KAZ,2015,0.31
+Kazakhstan,KAZ,2025,0.62
+Kenya,KEN,2000,0.2
+Kenya,KEN,2015,-0.8
+Kenya,KEN,2025,1.47
+Kiribati,KIR,2000,0
+Kiribati,KIR,2015,0
+Kiribati,KIR,2025,0
+Kuwait,KWT,2000,3.76
+Kuwait,KWT,2015,1.34
+Kuwait,KWT,2025,0.34
+Kyrgyzstan,KGZ,2000,0.38
+Kyrgyzstan,KGZ,2015,0.36
+Kyrgyzstan,KGZ,2025,0.07
+Laos,LAO,2000,-0.25
+Laos,LAO,2015,-0.33
+Laos,LAO,2025,-0.25
+Latin America and the Caribbean (UN SDG),UNSDG_LAC,2000,-0.7
+Latin America and the Caribbean (UN SDG),UNSDG_LAC,2015,-0.45
+Latin America and the Caribbean (UN SDG),UNSDG_LAC,2025,-0.44
+Latin America and the Caribbean (UN),UN_LAC,2000,-0.7
+Latin America and the Caribbean (UN),UN_LAC,2015,-0.45
+Latin America and the Caribbean (UN),UN_LAC,2025,-0.44
+Latvia,LVA,2000,0.21
+Latvia,LVA,2015,0.32
+Latvia,LVA,2025,0.2
+Least Developed Countries (LDCs),,2000,-0.49
+Least Developed Countries (LDCs),,2015,-0.62
+Least Developed Countries (LDCs),,2025,-0.57
+Lebanon,LBN,2000,0.07
+Lebanon,LBN,2015,0.07
+Lebanon,LBN,2025,0.07
+Lesotho,LSO,2000,0
+Lesotho,LSO,2015,0
+Lesotho,LSO,2025,0
+Liberia,LBR,2000,0
+Liberia,LBR,2015,-0.86
+Liberia,LBR,2025,-1.06
+Libya,LBY,2000,-0.15
+Libya,LBY,2015,-0.16
+Libya,LBY,2025,-0.16
+Liechtenstein,LIE,2000,0.34
+Liechtenstein,LIE,2015,0.21
+Liechtenstein,LIE,2025,0.75
+Lithuania,LTU,2000,0.38
+Lithuania,LTU,2015,0.53
+Lithuania,LTU,2025,0.13
+Luxembourg,LUX,2000,0.1
+Luxembourg,LUX,2015,0.15
+Luxembourg,LUX,2025,0
+Madagascar,MDG,2000,-0.5
+Madagascar,MDG,2015,-1.03
+Madagascar,MDG,2025,-1.16
+Malawi,MWI,2000,-1.27
+Malawi,MWI,2015,-1.51
+Malawi,MWI,2025,-1.86
+Malaysia,MYS,2000,-0.46
+Malaysia,MYS,2015,-0.08
+Malaysia,MYS,2025,-0.3
+Maldives,MDV,2000,0
+Maldives,MDV,2015,0
+Maldives,MDV,2025,0
+Mali,MLI,2000,-0.74
+Mali,MLI,2015,-0.82
+Mali,MLI,2025,-0.91
+Malta,MLT,2000,0
+Malta,MLT,2015,0
+Malta,MLT,2025,2.99
+Marshall Islands,MHL,2000,0
+Marshall Islands,MHL,2015,0
+Marshall Islands,MHL,2025,0.32
+Martinique,MTQ,2000,0.19
+Martinique,MTQ,2015,0.34
+Martinique,MTQ,2025,0.27
+Mauritania,MRT,2000,0.28
+Mauritania,MRT,2015,0.27
+Mauritania,MRT,2025,0.26
+Mauritius,MUS,2000,0.21
+Mauritius,MUS,2015,-0.6
+Mauritius,MUS,2025,0
+Mayotte,MYT,2000,-2.6
+Mayotte,MYT,2015,-2.54
+Mayotte,MYT,2025,-0.46
+Mexico,MEX,2000,-0.31
+Mexico,MEX,2015,-0.2
+Mexico,MEX,2025,-0.19
+Micronesia (country),FSM,2000,0.04
+Micronesia (country),FSM,2015,0.04
+Micronesia (country),FSM,2025,0.05
+Moldova,MDA,2000,0.57
+Moldova,MDA,2015,0.77
+Moldova,MDA,2025,-0.42
+Mongolia,MNG,2000,-0.06
+Mongolia,MNG,2015,-0.04
+Mongolia,MNG,2025,0
+Montenegro,MNE,2000,0
+Montenegro,MNE,2015,1.87
+Montenegro,MNE,2025,0
+Montserrat,MSR,2000,-3.62
+Montserrat,MSR,2015,0
+Montserrat,MSR,2025,0
+Morocco,MAR,2000,0
+Morocco,MAR,2015,-0.01
+Morocco,MAR,2025,0.01
+Mozambique,MOZ,2000,-0.66
+Mozambique,MOZ,2015,-0.72
+Mozambique,MOZ,2025,-0.79
+Myanmar,MMR,2000,-1.17
+Myanmar,MMR,2015,-1
+Myanmar,MMR,2025,-1.01
+Namibia,NAM,2000,-0.84
+Namibia,NAM,2015,-0.01
+Namibia,NAM,2025,-0.01
+Nepal,NPL,2000,0.29
+Nepal,NPL,2015,0.21
+Nepal,NPL,2025,0.27
+Netherlands,NLD,2000,0.4
+Netherlands,NLD,2015,0.1
+Netherlands,NLD,2025,0.12
+New Caledonia,NCL,2000,0.08
+New Caledonia,NCL,2015,0.42
+New Caledonia,NCL,2025,0
+New Zealand,NZL,2000,0.5
+New Zealand,NZL,2015,0
+New Zealand,NZL,2025,0.45
+Nicaragua,NIC,2000,-1.5
+Nicaragua,NIC,2015,-1.32
+Nicaragua,NIC,2025,-0.45
+Niger,NER,2000,-3.74
+Niger,NER,2015,-1
+Niger,NER,2025,-0.79
+Nigeria,NGA,2000,-0.6
+Nigeria,NGA,2015,-0.65
+Nigeria,NGA,2025,-0.71
+Niue,NIU,2000,-0.05
+Niue,NIU,2015,0
+Niue,NIU,2025,0.03
+Norfolk Island,NFK,2000,0
+Norfolk Island,NFK,2015,0
+Norfolk Island,NFK,2025,0
+North Korea,PRK,2000,0
+North Korea,PRK,2015,0.14
+North Korea,PRK,2025,0.15
+North Macedonia,MKD,2000,0.49
+North Macedonia,MKD,2015,0.25
+North Macedonia,MKD,2025,0.31
+Northern Africa and Western Asia (UN SDG),UNSDG_NAWA,2000,-0.2
+Northern Africa and Western Asia (UN SDG),UNSDG_NAWA,2015,-0.1
+Northern Africa and Western Asia (UN SDG),UNSDG_NAWA,2025,-0.08
+Northern America (UN),UN_NAM,2000,0.01
+Northern America (UN),UN_NAM,2015,0.14
+Northern America (UN),UN_NAM,2025,-0.01
+Northern Mariana Islands,MNP,2000,0
+Northern Mariana Islands,MNP,2015,1.22
+Northern Mariana Islands,MNP,2025,0
+Norway,NOR,2000,-0.02
+Norway,NOR,2015,-0.04
+Norway,NOR,2025,-0.02
+Oceania (UN SDG),UNSDG_OC,2000,-0.04
+Oceania (UN SDG),UNSDG_OC,2015,-0.02
+Oceania (UN SDG),UNSDG_OC,2025,-0.03
+Oceania (UN),UN_OCE,2000,-0.07
+Oceania (UN),UN_OCE,2015,-0.02
+Oceania (UN),UN_OCE,2025,0.08
+Oman,OMN,2000,0
+Oman,OMN,2015,0
+Oman,OMN,2025,0
+Pakistan,PAK,2000,-0.42
+Pakistan,PAK,2015,-0.59
+Pakistan,PAK,2025,0.5
+Palau,PLW,2000,0.37
+Palau,PLW,2015,0.23
+Palau,PLW,2025,0.21
+Palestine,PSE,2000,0
+Palestine,PSE,2015,1.02
+Palestine,PSE,2025,0.49
+Panama,PAN,2000,-0.34
+Panama,PAN,2015,-0.21
+Panama,PAN,2025,-0.07
+Papua New Guinea,PNG,2000,-0.06
+Papua New Guinea,PNG,2015,-0.05
+Papua New Guinea,PNG,2025,-0.04
+Paraguay,PRY,2000,-1.58
+Paraguay,PRY,2015,-1.92
+Paraguay,PRY,2025,-1.34
+Peru,PER,2000,-0.4
+Peru,PER,2015,-0.42
+Peru,PER,2025,-0.35
+Philippines,PHL,2000,-0.62
+Philippines,PHL,2015,-0.27
+Philippines,PHL,2025,0.59
+Pitcairn,PCN,2000,0
+Pitcairn,PCN,2015,0
+Pitcairn,PCN,2025,0
+Poland,POL,2000,0.2
+Poland,POL,2015,0.26
+Poland,POL,2025,0.08
+Portugal,PRT,2000,-0.26
+Portugal,PRT,2015,-0.07
+Portugal,PRT,2025,0.15
+Puerto Rico,PRI,2000,3.51
+Puerto Rico,PRI,2015,0.86
+Puerto Rico,PRI,2025,0.3
+Qatar,QAT,2000,0
+Qatar,QAT,2015,0
+Qatar,QAT,2025,0
+Reunion,REU,2000,0.44
+Reunion,REU,2015,0.46
+Reunion,REU,2025,0.14
+Romania,ROU,2000,-0.01
+Romania,ROU,2015,0.54
+Romania,ROU,2025,0.08
+Russia,RUS,2000,0.01
+Russia,RUS,2015,0.09
+Russia,RUS,2025,0.11
+Rwanda,RWA,2000,-0.65
+Rwanda,RWA,2015,1.19
+Rwanda,RWA,2025,2.64
+Saint Barthelemy,BLM,2000,0
+Saint Barthelemy,BLM,2015,0
+Saint Barthelemy,BLM,2025,0
+Saint Helena,SHN,2000,0
+Saint Helena,SHN,2015,0
+Saint Helena,SHN,2025,0
+Saint Kitts and Nevis,KNA,2000,0
+Saint Kitts and Nevis,KNA,2015,0
+Saint Kitts and Nevis,KNA,2025,0
+Saint Lucia,LCA,2000,0.72
+Saint Lucia,LCA,2015,0.66
+Saint Lucia,LCA,2025,0.24
+Saint Martin (French part),MAF,2000,0
+Saint Martin (French part),MAF,2015,0
+Saint Martin (French part),MAF,2025,0
+Saint Pierre and Miquelon,SPM,2000,-1.28
+Saint Pierre and Miquelon,SPM,2015,-1.51
+Saint Pierre and Miquelon,SPM,2025,-1.88
+Saint Vincent and the Grenadines,VCT,2000,0.01
+Saint Vincent and the Grenadines,VCT,2015,0
+Saint Vincent and the Grenadines,VCT,2025,0
+Samoa,WSM,2000,-0.28
+Samoa,WSM,2015,-0.29
+Samoa,WSM,2025,-0.3
+San Marino,SMR,2000,0
+San Marino,SMR,2015,0
+San Marino,SMR,2025,0
+Sao Tome and Principe,STP,2000,-0.09
+Sao Tome and Principe,STP,2015,-0.41
+Sao Tome and Principe,STP,2025,0.05
+Saudi Arabia,SAU,2000,0
+Saudi Arabia,SAU,2015,0
+Saudi Arabia,SAU,2025,0.03
+Senegal,SEN,2000,-0.17
+Senegal,SEN,2015,-0.17
+Senegal,SEN,2025,-0.18
+Serbia,SRB,2000,0.71
+Serbia,SRB,2015,1.44
+Serbia,SRB,2025,1.22
+Seychelles,SYC,2000,-0.65
+Seychelles,SYC,2015,-0.71
+Seychelles,SYC,2025,-0.79
+Sierra Leone,SLE,2000,-0.65
+Sierra Leone,SLE,2015,-0.71
+Sierra Leone,SLE,2025,-0.78
+Singapore,SGP,2000,1.38
+Singapore,SGP,2015,-0.21
+Singapore,SGP,2025,-1.11
+Sint Maarten (Dutch part),SXM,2000,0
+Sint Maarten (Dutch part),SXM,2015,0
+Sint Maarten (Dutch part),SXM,2025,0
+Slovakia,SVK,2000,-0.01
+Slovakia,SVK,2015,0.07
+Slovakia,SVK,2025,0.1
+Slovenia,SVN,2000,0.37
+Slovenia,SVN,2015,0.08
+Slovenia,SVN,2025,-0.04
+Small Island Developing States (SIDS),,2000,0.03
+Small Island Developing States (SIDS),,2015,0.03
+Small Island Developing States (SIDS),,2025,-0.03
+Solomon Islands,SLB,2000,-0.03
+Solomon Islands,SLB,2015,-0.03
+Solomon Islands,SLB,2025,-0.03
+Somalia,SOM,2000,-0.97
+Somalia,SOM,2015,-1.51
+Somalia,SOM,2025,-2.11
+South Africa,ZAF,2000,0.43
+South Africa,ZAF,2015,0.41
+South Africa,ZAF,2025,0.39
+South Korea,KOR,2000,-0.12
+South Korea,KOR,2015,-0.14
+South Korea,KOR,2025,-0.09
+South Sudan,SSD,2000,0.01
+South Sudan,SSD,2015,0.04
+South Sudan,SSD,2025,0
+Spain,ESP,2000,2.09
+Spain,ESP,2015,0.56
+Spain,ESP,2025,0.3
+Sri Lanka,LKA,2000,-0.6
+Sri Lanka,LKA,2015,-0.41
+Sri Lanka,LKA,2025,0.11
+Sub-Saharan Africa (UN SDG),UNSDG_SSA,2000,-0.43
+Sub-Saharan Africa (UN SDG),UNSDG_SSA,2015,-0.5
+Sub-Saharan Africa (UN SDG),UNSDG_SSA,2025,-0.43
+Sudan,SDN,2000,-0.64
+Sudan,SDN,2015,-0.69
+Sudan,SDN,2025,-0.76
+Suriname,SUR,2000,0.02
+Suriname,SUR,2015,-0.03
+Suriname,SUR,2025,-0.11
+Sweden,SWE,2000,0.04
+Sweden,SWE,2015,-0.04
+Sweden,SWE,2025,-0.02
+Switzerland,CHE,2000,0.36
+Switzerland,CHE,2015,0.29
+Switzerland,CHE,2025,0.15
+Syria,SYR,2000,0.21
+Syria,SYR,2015,0.9
+Syria,SYR,2025,0.01
+Tajikistan,TJK,2000,0.05
+Tajikistan,TJK,2015,0.19
+Tajikistan,TJK,2025,0.06
+Tanzania,TZA,2000,-0.72
+Tanzania,TZA,2015,-0.79
+Tanzania,TZA,2025,-1.02
+Thailand,THA,2000,-0.03
+Thailand,THA,2015,-0.03
+Thailand,THA,2025,-0.21
+Togo,TGO,2000,-0.23
+Togo,TGO,2015,-0.24
+Togo,TGO,2025,0
+Tonga,TON,2000,0
+Tonga,TON,2015,0
+Tonga,TON,2025,0
+Trinidad and Tobago,TTO,2000,-0.18
+Trinidad and Tobago,TTO,2015,-0.18
+Trinidad and Tobago,TTO,2025,-0.19
+Tunisia,TUN,2000,0.36
+Tunisia,TUN,2015,0.36
+Tunisia,TUN,2025,-0.25
+Turkey,TUR,2000,0.18
+Turkey,TUR,2015,0.47
+Turkey,TUR,2025,0.53
+Turkmenistan,TKM,2000,0
+Turkmenistan,TKM,2015,0
+Turkmenistan,TKM,2025,0
+Turks and Caicos Islands,TCA,2000,0
+Turks and Caicos Islands,TCA,2015,0
+Turks and Caicos Islands,TCA,2025,0
+Tuvalu,TUV,2000,0
+Tuvalu,TUV,2015,0
+Tuvalu,TUV,2025,0
+Uganda,UGA,2000,-2.86
+Uganda,UGA,2015,-1.65
+Uganda,UGA,2025,-1.12
+Ukraine,UKR,2000,0.25
+Ukraine,UKR,2015,0.13
+Ukraine,UKR,2025,0.39
+United Arab Emirates,ARE,2000,0.01
+United Arab Emirates,ARE,2015,0.13
+United Arab Emirates,ARE,2025,0.1
+United Kingdom,GBR,2000,0.62
+United Kingdom,GBR,2015,0.44
+United Kingdom,GBR,2025,0.38
+United States,USA,2000,0.04
+United States,USA,2015,0.14
+United States,USA,2025,-0.04
+United States Virgin Islands,VIR,2000,-0.56
+United States Virgin Islands,VIR,2015,-0.05
+United States Virgin Islands,VIR,2025,0.76
+Uruguay,URY,2000,4.27
+Uruguay,URY,2015,2.13
+Uruguay,URY,2025,1.18
+Uzbekistan,UZB,2000,1.51
+Uzbekistan,UZB,2015,1.21
+Uzbekistan,UZB,2025,0.93
+Vanuatu,VUT,2000,-0.24
+Vanuatu,VUT,2015,-0.25
+Vanuatu,VUT,2025,-0.26
+Venezuela,VEN,2000,-0.25
+Venezuela,VEN,2015,-0.19
+Venezuela,VEN,2025,-0.17
+Vietnam,VNM,2000,2.31
+Vietnam,VNM,2015,1.19
+Vietnam,VNM,2025,0.51
+Wallis and Futuna,WLF,2000,-0.52
+Wallis and Futuna,WLF,2015,0.55
+Wallis and Futuna,WLF,2025,0.87
+Western Sahara,ESH,2000,-1.15
+Western Sahara,ESH,2015,0
+Western Sahara,ESH,2025,-0.19
+World,OWID_WRL,2000,-0.25
+World,OWID_WRL,2015,-0.09
+World,OWID_WRL,2025,-0.1
+Yemen,YEM,2000,0
+Yemen,YEM,2015,0
+Yemen,YEM,2025,0
+Zambia,ZMB,2000,-0.08
+Zambia,ZMB,2015,-0.19
+Zambia,ZMB,2025,-0.19
+Zimbabwe,ZWE,2000,-0.65
+Zimbabwe,ZWE,2015,-0.6
+Zimbabwe,ZWE,2025,-0.38

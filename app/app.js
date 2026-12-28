@@ -1,0 +1,208 @@
+"use strict";
+const D = window.DATA, C = D.countries, M = Object.fromEntries(D.measures.map(m => [m.id, m]));
+const IDX = Object.fromEntries(D.corrIds.map((id, i) => [id, i])), FAM = new Set(D.families.map(f => f.join("|")));
+const OK = D.corrIds.map(i => M[i]), COL = [1, 2, 3, 4, 5, 6].map(i => `var(--s${i})`);
+const main = document.getElementById("main"), tip = document.getElementById("tip");
+const VIEWS = { groups: "Groups", country: "Country profile", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
+const DEF = { view: "groups", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
+let S = { ...DEF };
+
+/* ---------- helpers ---------- */
+// All text goes in through textContent, never innerHTML.
+function h(tag, props = {}, ...kids) {
+  const svg = /^(svg|g|path|line|circle|rect|text|polyline)$/.test(tag);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "tip") hover(e, v); else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kids.flat(9).filter(x => x != null && x !== false)); return e;
+}
+function hover(e, text) {
+  const show = (x, y) => { tip.textContent = text; tip.hidden = false; const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(6, Math.min(x + 14, innerWidth - r.width - 8)) + "px"; tip.style.top = (y + r.height + 24 > innerHeight ? y - r.height - 12 : y + 16) + "px"; };
+  e.addEventListener("pointermove", ev => show(ev.clientX, ev.clientY)); e.addEventListener("pointerleave", () => tip.hidden = true);
+  e.addEventListener("focus", () => { const r = e.getBoundingClientRect(); show(r.right, r.top); }); e.addEventListener("blur", () => tip.hidden = true);
+  if (e.namespaceURI.endsWith("svg")) { e.setAttribute("tabindex", "0"); e.setAttribute("role", "img"); e.setAttribute("aria-label", text); }
+}
+const num = v => v == null ? "–" : Math.abs(v) >= 1e9 ? +(v / 1e9).toPrecision(3) + "B" : Math.abs(v) >= 1e6 ? +(v / 1e6).toPrecision(3) + "M" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(+v.toPrecision(3));
+const shortUnit = m => m.unit && m.unit.length <= 9 ? m.unit : "";
+const fmt = (m, v) => { if (v == null) return "no data"; if (typeof v === "string") return v[0].toUpperCase() + v.slice(1); const u = shortUnit(m); return u === "%" ? num(v) + "%" : u[0] === "$" ? "$" + num(v) + u.slice(1) : num(v) + (u ? " " + u : ""); };
+const val = (m, c) => m.latest ? m.latest[C.indexOf(c)] : null;
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const sgn = v => (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+const lc = s => /^[A-Z][a-z]/.test(s) && !/ [A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+function corr(a, b) { let i = IDX[a], j = IDX[b]; if (i == null || j == null || i === j) return null; if (i < j) [i, j] = [j, i];
+  const g = k => D.corr[k][i][j]; return g("rho") == null ? null : { rho: g("rho"), partial: g("partial"), within: g("within"), q: g("q"), n: g("n"), fam: FAM.has([a, b].sort().join("|")) }; }
+// Three separate hurdles a correlation can clear.
+function checks(r, a, b) {
+  const same = v => v != null && Math.sign(v) === Math.sign(r.rho), gdp = a === "gdp_pc" || b === "gdp_pc";
+  return [r.q < .05, gdp ? null : same(r.partial) && Math.abs(r.partial) >= .3, r.within == null ? null : same(r.within) && Math.abs(r.within) >= .2]; }
+const CHK = ["Unlikely to be chance", "Holds at equal GDP per person", "Moves together over time inside countries"];
+const dots = ch => h("span", { class: "checks", tip: CHK.map((t, i) => (ch[i] == null ? "– " : ch[i] ? "● " : "○ ") + t + (ch[i] == null ? " (not testable)" : ch[i] ? "" : ": no")).join("\n"), tabindex: 0 }, ch.map(x => x == null ? "–" : x ? "●" : "○").join(""));
+const passed = ch => ch.filter(Boolean).length;
+// 0 = worst of the peers, 100 = best (or highest, for measures with no better direction)
+function pct(m, c) { const v = val(m, c); if (v == null || typeof v !== "number") return null; const o = m.latest.filter(x => x != null), s = m.dir || 1;
+  return 100 * (o.filter(x => s * x < s * v).length + (o.filter(x => x === v).length - 1) / 2) / (o.length - 1); }
+function rank(m, c) { const v = val(m, c), o = m.latest.filter(x => x != null), s = m.dir || 1; return [1 + o.filter(x => s * x > s * v).length, o.length]; }
+function dist(a, b, dom) { const i = C.indexOf(a), j = C.indexOf(b), per = {};
+  for (const m of OK) if (!m.flags.includes("dup") && (!dom || m.domain === dom) && m.z[i] != null && m.z[j] != null) (per[m.domain] ??= []).push((m.z[i] - m.z[j]) ** 2);
+  const v = Object.values(per).filter(x => x.length >= 3).map(mean); return v.length ? Math.sqrt(mean(v)) : null; }
+function nearest(c, dom) { return C.filter(x => x !== c).map(x => [x, dist(c, x, dom)]).filter(x => x[1] != null).sort((p, q) => p[1] - q[1]); }
+function set(o) { S = { ...S, ...o }; const p = new URLSearchParams(); for (const k in S) if (S[k] !== DEF[k]) p.set(k, S[k]); location.hash = p.toString(); }
+const go = (text, o) => h("button", { class: "link", onclick: () => { set(o); scrollTo(0, 0); } }, text);
+function pick(label, key, opts, extra = {}) { // opts: [value,text] or {group:[...]}
+  const mk = ([v, t]) => h("option", { value: v, selected: v === (extra.value ?? S[key]) }, t);
+  return h("label", {}, label, h("select", { id: "sel-" + key, onchange: e => { set({ [key]: e.target.value, ...extra.also }); document.getElementById("sel-" + key)?.focus(); } }, Array.isArray(opts) ? opts.map(mk) : Object.entries(opts).map(([g, o]) => h("optgroup", { label: g }, o.map(mk))))); }
+const countryOpts = C.map(c => [c, c]);
+const mOpts = list => { const o = {}; for (const m of list) (o[m.domain] ??= []).push([m.id, m.label]); return o; };
+const table = (head, rows, numFrom = 1) => h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, head.map((x, i) => h("th", { class: i >= numFrom ? "n" : null, scope: "col" }, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map((x, i) => h("td", { class: i >= numFrom ? "n" : null }, x)))))));
+function ticks(lo, hi, n = 5) { const s = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(s)), st = [1, 2, 5, 10].find(x => x * p >= s) * p, o = []; for (let t = Math.ceil(lo / st) * st; t <= hi + st * 1e-6; t += st) o.push(Math.abs(t) < st * 1e-6 ? 0 : t); return o; }
+const SH = [(x, y, r) => `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`, (x, y, r) => `M${x - r},${y - r}h${2 * r}v${2 * r}h${-2 * r}z`, (x, y, r) => `M${x},${y - r * 1.25}L${x + r * 1.2},${y + r}H${x - r * 1.2}z`,
+  (x, y, r) => `M${x},${y - r * 1.35}L${x + r * 1.35},${y}L${x},${y + r * 1.35}L${x - r * 1.35},${y}z`, (x, y, r) => `M${x},${y + r * 1.25}L${x + r * 1.2},${y - r}H${x - r * 1.2}z`, (x, y, r) => { const a = r * 1.3, b = r * .45; return `M${x - b},${y - a}h${2 * b}v${a - b}h${a - b}v${2 * b}h${b - a}v${a - b}h${-2 * b}v${b - a}h${b - a}v${-2 * b}h${a - b}z`; }];
+const mark = i => h("svg", { viewBox: "0 0 14 14", "aria-hidden": "true" }, h("path", { d: SH[i](7, 7, 4.5), fill: COL[i] }));
+// Greedy label placement: tries positions around each point and drops a label only if none is free.
+function placeLabels(pts, W, H) { const boxes = pts.map(p => [p.x - 6, p.y - 6, p.x + 6, p.y + 6]), out = [];
+  for (const p of [...pts].sort((a, b) => (b.pri || 0) - (a.pri || 0))) { const w = p.t.length * 6.5;
+    for (const [dx, dy, an] of [[9, 4, 0], [-9, 4, 1], [0, -10, .5], [0, 19, .5], [9, -8, 0], [-9, -8, 1], [9, 16, 0], [-9, 16, 1]]) { const x = p.x + dx - w * an, b = [x, p.y + dy - 10, x + w, p.y + dy + 2];
+      if (b[0] < 0 || b[2] > W || b[1] < 0 || b[3] > H || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+      boxes.push(b); out.push(h("text", { x: p.x + dx, y: p.y + dy, "text-anchor": ["start", "middle", "end"][an * 2], class: p.on ? "on" : null }, p.t)); break; } }
+  return out; }
+
+/* ---------- Groups ---------- */
+const traitText = ([id, z]) => [z > 0 ? "higher " : "lower ", go(lc(M[id].label), { view: "measures", m: id })];
+function vGroups() {
+  const B = D.clusters[S.area] || D.clusters["All areas"], k = S.k || String(B.best), K = B.k[k], n = +k, W = 720, H = 520, P = 26;
+  const xs = B.xy.map(p => p[0]), ys = B.xy.map(p => p[1]), sc = (v, a, lo, hi) => lo + (v - Math.min(...a)) / (Math.max(...a) - Math.min(...a)) * (hi - lo);
+  const pts = B.countries.map((c, i) => ({ c, t: c, x: sc(xs[i], xs, P, W - P - 40), y: sc(ys[i], ys, H - P, P), g: K.labels[i] }));
+  const st = K.stability >= .7 ? "These groups are fairly stable" : K.stability >= .5 ? "These groups are moderately stable" : "These groups are shaky: treat them as a rough sketch";
+  const end = (a, s) => B.loadings[a].filter(l => Math.sign(l[1]) === s).slice(0, 2).map(l => lc(M[l[0]].label)).join(", ");
+  const axis = (a, plus, minus) => [end(a, 1) && `${plus}: higher ${end(a, 1)}.`, end(a, -1) && `${minus}: higher ${end(a, -1)}.`].filter(Boolean).join(" ");
+  const out = C.filter(c => !B.countries.includes(c));
+  return [h("h2", {}, "Which countries resemble each other?"), h("p", { class: "sub" }, `Countries close together have similar results across ${B.measures.length} measures. Groups are found from the numbers alone; geography is not an input.`),
+    h("div", { class: "controls" }, pick("Compare on", "area", Object.keys(D.clusters).map(a => [a, a]), { also: { k: "" } }), pick("Number of groups", "k", [3, 4, 5, 6].map(x => [String(x), x + (x === B.best ? " (best separated)" : "")]), { value: k })),
+    h("div", { class: "grid wide" }, h("div", { class: "card" }, h("div", {}, [...Array(n).keys()].map(g => h("span", { class: "key" }, mark(g), "Group " + "ABCDEF"[g]))),
+      h("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Similarity map of countries" }, pts.map(p => h("g", { class: "hit", onclick: () => set({ view: "country", c: p.c }), tip: `${p.c}\nGroup ${"ABCDEF"[p.g]}\nMost similar: ${nearest(p.c, S.area === "All areas" ? null : S.area).slice(0, 3).map(x => x[0]).join(", ")}` },
+        h("circle", { cx: p.x, cy: p.y, r: 13, fill: "transparent" }), h("path", { d: SH[p.g](p.x, p.y, 5.5), fill: COL[p.g], stroke: "var(--surface)", "stroke-width": 1.5 }))), placeLabels(pts, W, H)),
+      h("p", { class: "small" }, axis(0, "Right", "Left")), h("p", { class: "small" }, axis(1, "Top", "Bottom")),
+      h("p", { class: "small" }, `This flat map keeps ${Math.round(100 * (B.var[0] + B.var[1]))}% of the variation, so some neighbours are less alike than they look. Group membership uses all of it.`)),
+    h("div", { class: "card" }, h("h3", {}, "What defines each group"), h("p", { class: "small" }, `${st} (agreement ${K.stability} of 1 when a random 30% of measures is dropped). Boundaries are gradual, not sharp (separation ${K.sil} of 1).`),
+      [...Array(n).keys()].map(g => h("div", { style: "margin:16px 0" }, h("div", { class: "key" }, mark(g), h("strong", {}, "Group " + "ABCDEF"[g])),
+        h("div", {}, B.countries.filter((_, i) => K.labels[i] === g).flatMap((c, i) => [i ? ", " : "", go(c, { view: "country", c })])),
+        h("div", { class: "small" }, "Compared with the rest: ", K.traits[g].slice(0, 5).flatMap((t, i) => [i ? ", " : "", ...traitText(t)])))),
+      out.length ? h("p", { class: "small" }, `Left out for missing data: ${out.join(", ")}.`) : null))]; }
+
+/* ---------- Country ---------- */
+function domScore(c, d) { const p = OK.filter(m => m.domain === d && m.dir && !m.flags.includes("dup")).map(m => pct(m, c)).filter(x => x != null); return p.length >= 3 ? mean(p) : null; }
+function listed(c, ms) { return table(["Measure", "Value", "Rank", "Peer median"], ms.map(m => { const [r, n] = rank(m, c), o = m.latest.filter(x => x != null).sort((a, b) => a - b); return [go(m.label, { view: "measures", m: m.id, a: c }), fmt(m, val(m, c)), `${r} of ${n}`, fmt(m, o[o.length >> 1])]; })); }
+function vCountry() {
+  const c = S.c, dirM = OK.filter(m => m.dir && !m.flags.includes("dup") && val(m, c) != null).map(m => [m, pct(m, c)]).sort((a, b) => b[1] - a[1]);
+  const i = C.indexOf(c), odd = OK.filter(m => !m.dir && !m.flags.includes("dup") && m.z[i] != null).sort((a, b) => Math.abs(b.z[i]) - Math.abs(a.z[i])).slice(0, 8), near = nearest(c), W = 520, L = 210;
+  const ds = D.domains.map(d => [d, domScore(c, d)]).filter(x => x[1] != null), cats = D.measures.filter(m => m.status === "category" && m.id !== "montreal" && val(m, c));
+  return [h("h2", {}, c), h("p", { class: "sub" }, `Ranked against ${C.length - 1} other high-income countries, not the whole world: a low rank here can still be good globally.`),
+    h("div", { class: "controls" }, pick("Country", "c", countryOpts), h("button", { onclick: () => set({ view: "compare", a: c, b: near[0][0], d: "" }) }, `Compare with ${near[0][0]}`)),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Standing by area"), h("p", { class: "small" }, "Average position among peers on measures where one direction is clearly better. 0 is last, 100 is first, 50 is the middle."),
+      h("svg", { viewBox: `0 0 ${W} ${ds.length * 34 + 8}`, role: "group", "aria-label": "Standing by area" }, h("line", { x1: L + 135, x2: L + 135, y1: 0, y2: ds.length * 34, stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }), ds.map(([d, v], j) => h("g", { tip: `${d}\n${Math.round(v)} of 100` }, h("rect", { x: 0, y: j * 34, width: W, height: 32, fill: "transparent" }),
+        h("text", { x: L - 10, y: j * 34 + 20, "text-anchor": "end", class: "on" }, d), h("path", { d: `M${L},${j * 34 + 8}h${Math.max(0, v * 2.7 - 4)}q4,0 4,4v8q0,4 -4,4h${-Math.max(0, v * 2.7 - 4)}z`, fill: "var(--s1)" }), h("text", { x: L + 300, y: j * 34 + 20, "text-anchor": "end", class: "on" }, String(Math.round(v))))))),
+      h("div", { class: "card" }, h("h3", {}, "Most similar countries"), h("p", { class: "small" }, "By area, so you can see in what way they are alike."), table(["Area", "Closest", "Furthest"], [["All areas", near], ...D.domains.map(d => [d, nearest(c, d)])].filter(x => x[1].length).map(([d, n]) => [d, h("span", {}, n.slice(0, 3).flatMap((x, j) => [j ? ", " : "", go(x[0], { view: "compare", a: c, b: x[0], d: "", dom: d })])), n.at(-1)[0]]), 9))),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Strengths"), listed(c, dirM.slice(0, 10).map(x => x[0]))), h("div", { class: "card" }, h("h3", {}, "Weak spots"), listed(c, dirM.slice(-10).reverse().map(x => x[0])))),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "What makes it unusual"), h("p", { class: "small" }, "Measures with no better or worse direction, furthest from the peer average. Rank 1 is the highest."), listed(c, odd)),
+      h("div", { class: "card" }, h("h3", {}, "At a glance"), table(["", ""], cats.map(m => [m.label, `${fmt(m, val(m, c))} (${m.year[i]})`]), 9)))]; }
+
+/* ---------- Compare ---------- */
+function vCompare() {
+  const cs = [...new Set([S.a, S.b, S.d].filter(Boolean))], ix = cs.map(c => C.indexOf(c)), ms = OK.filter(m => (S.dom === "All areas" || m.domain === S.dom) && !m.flags.includes("dup") && ix.every(i => m.z[i] != null));
+  const gap = m => { const z = ix.map(i => m.z[i]); return Math.max(...z) - Math.min(...z); }, s = [...ms].sort((a, b) => gap(b) - gap(a)), n = S.dom === "All areas" ? 14 : 12, diff = s.slice(0, n), same = s.slice(n).reverse().slice(0, 8);
+  const strip = list => { const W = 1100, L = 330, R = 300, w = W - L - R, X = z => L + (z + 2.5) / 5 * w; return h("div", { class: "scroll" }, h("svg", { viewBox: `0 0 ${W} ${list.length * 34 + 26}`, style: "min-width:760px", role: "group", "aria-label": "Positions of the chosen countries on each measure" },
+    h("text", { x: X(-2.5), y: 12 }, "Low"), h("text", { x: X(0), y: 12, "text-anchor": "middle" }, "Peer average"), h("text", { x: X(2.5), y: 12, "text-anchor": "end" }, "High"),
+    list.map((m, j) => { const y = j * 34 + 38; return h("g", { tip: m.label + "\n" + cs.map(c => `${fmt(m, val(m, c))}  ${c}`).join("\n") }, h("rect", { x: 0, y: y - 16, width: W, height: 32, fill: "transparent" }), h("text", { x: L - 14, y: y + 4, "text-anchor": "end", class: "on" }, m.label + (m.dir ? (m.dir > 0 ? " ↑" : " ↓") : "")), h("line", { x1: L, x2: L + w, y1: y, y2: y, stroke: "var(--grid)" }),
+      m.z.map(z => z == null ? null : h("circle", { cx: X(z), cy: y, r: 2.5, fill: "var(--mute)", opacity: .6 })), cs.map((c, q) => h("path", { d: SH[q](X(m.z[ix[q]]), y, 6), fill: COL[q], stroke: "var(--surface)", "stroke-width": 2 })), h("text", { x: L + w + 16, y: y + 4, class: "on" }, cs.map(c => fmt(m, val(m, c))).join("  ·  "))); }))); };
+  const wins = (a, b) => { let w = [0, 0]; for (const m of ms) if (m.dir) { const d = m.dir * (val(m, a) - val(m, b)); if (Math.abs(m.z[C.indexOf(a)] - m.z[C.indexOf(b)]) >= .5) w[d > 0 ? 0 : 1]++; } return w; }, w = cs.length > 1 ? wins(cs[0], cs[1]) : null;
+  const legend = h("div", {}, cs.map((c, i) => h("span", { class: "key" }, mark(i), c)), h("span", { class: "small" }, "Small grey dots are the other countries. ↑ higher is better, ↓ lower is better."));
+  return [h("h2", {}, cs.join(" vs. ")), w ? h("p", { class: "sub" }, `Of the measures with a clear better direction, ${cs[0]} is clearly ahead on ${w[0]} and ${cs[1]} on ${w[1]}. The rest are close.`) : h("p", { class: "sub" }, "Choose two different countries."),
+    h("div", { class: "controls" }, pick("First", "a", countryOpts), pick("Second", "b", countryOpts), pick("Third (optional)", "d", [["", "None"], ...countryOpts]), pick("Area", "dom", ["All areas", ...D.domains].map(d => [d, d]))),
+    cs.length > 1 ? [h("div", { class: "card" }, h("h3", {}, "Where they differ most"), legend, strip(diff)), same.length ? h("div", { class: "card" }, h("h3", {}, "Where they are most alike"), legend.cloneNode(true), strip(same)) : null,
+      h("div", { class: "card" }, h("h3", {}, "Similarity by area"), h("p", { class: "small" }, `Where ${cs[1]} ranks among the countries most like ${cs[0]}. 1 is its closest match.`), table(["Area", "Position"], D.domains.map(d => { const o = nearest(cs[0], d), p = o.findIndex(x => x[0] === cs[1]); return [d, p < 0 ? "no data" : `${p + 1} of ${o.length}`]; }))),
+      h("div", { class: "card" }, h("details", {}, h("summary", {}, "Show every measure as a table"), table(["Measure", ...cs], ms.map(m => [m.label, ...cs.map(c => fmt(m, val(m, c)))]))))] : null]; }
+
+/* ---------- Relationships ---------- */
+function links(id, strict) { return OK.filter(m => m.id !== id).map(m => ({ m, r: corr(id, m.id) })).filter(x => x.r && !(strict && (x.r.fam || x.m.flags.includes("dup")))).map(x => ({ ...x, ch: checks(x.r, id, x.m.id) })).sort((a, b) => Math.abs(b.r.rho) - Math.abs(a.r.rho)); }
+const strength = r => Math.abs(r) >= .7 ? "Strong" : Math.abs(r) >= .5 ? "Moderate" : Math.abs(r) >= .3 ? "Weak" : "Little or no";
+function vRelate() {
+  const a = M[S.x], b = M[S.y], r = corr(S.x, S.y), W = 720, H = 480, L = 62, B = 46, T = 12, R = 16;
+  const P = C.map((c, i) => ({ c, t: c, vx: a.latest[i], vy: b.latest[i] })).filter(p => p.vx != null && p.vy != null && Math.min(a.year[C.indexOf(p.c)], b.year[C.indexOf(p.c)]) >= D.fresh);
+  const ext = k => { const v = P.map(p => p[k]), lo = Math.min(...v), hi = Math.max(...v), g = (hi - lo) * .05 || 1; return [lo - g, hi + g]; }, [x0, x1] = ext("vx"), [y0, y1] = ext("vy");
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - B - T);
+  for (const p of P) { p.x = X(p.vx); p.y = Y(p.vy); p.pri = Math.hypot((p.x - W / 2) / W, (p.y - H / 2) / H); }
+  const mx = mean(P.map(p => p.vx)), my = mean(P.map(p => p.vy)), sl = P.reduce((s, p) => s + (p.vx - mx) * (p.vy - my), 0) / P.reduce((s, p) => s + (p.vx - mx) ** 2, 0);
+  const lx = Math.min(...P.map(p => p.vx)), hx = Math.max(...P.map(p => p.vx)), ch = r && checks(r, S.x, S.y), clamp = v => Math.max(T, Math.min(H - B, Y(v)));
+  const A = OK.filter(m => m.domain === S.da), Bm = OK.filter(m => m.domain === S.db), cs = 26, hl = 250, ht = 190;
+  const shade = v => v == null ? "transparent" : `color-mix(in oklab, ${v > 0 ? "var(--s1)" : "var(--neg)"} ${Math.round(Math.min(1, Math.abs(v) / .85) * 100)}%, var(--mid))`;
+  const top = links(S.x, S.strict).slice(0, 14);
+  return [h("h2", {}, r ? `${strength(r.rho)} link: ${lc(a.label)} and ${lc(b.label)}` : "Choose two different measures"), h("p", { class: "sub" }, "A link shows that two things go together across countries. It does not show that one causes the other."),
+    h("div", { class: "controls" }, pick("Across", "x", mOpts(OK)), pick("Up", "y", mOpts(OK)), h("button", { onclick: () => set({ x: S.y, y: S.x }) }, "Swap")),
+    h("div", { class: "grid wide" }, h("div", { class: "card" }, h("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `${a.label} against ${b.label}` },
+      ticks(y0, y1).map(t => [h("line", { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }), h("text", { x: L - 8, y: Y(t) + 4, "text-anchor": "end" }, num(t))]), ticks(x0, x1, 6).map(t => h("text", { x: X(t), y: H - B + 18, "text-anchor": "middle" }, num(t))), h("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--axis)" }),
+      h("line", { x1: X(lx), x2: X(hx), y1: clamp(my + sl * (lx - mx)), y2: clamp(my + sl * (hx - mx)), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
+      P.map(p => h("g", { class: "hit", onclick: () => set({ view: "country", c: p.c }), tip: `${p.c}\n${fmt(a, p.vx)}  ${a.label} (${a.year[C.indexOf(p.c)]})\n${fmt(b, p.vy)}  ${b.label} (${b.year[C.indexOf(p.c)]})` }, h("circle", { cx: p.x, cy: p.y, r: 13, fill: "transparent" }), h("circle", { cx: p.x, cy: p.y, r: 5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2 }))), placeLabels(P, W, H - B),
+      h("text", { x: (L + W) / 2, y: H - 6, "text-anchor": "middle", class: "on" }, `${a.label}${a.unitLong ? ` (${a.unitLong})` : ""} →`)), h("p", { class: "small" }, `Up: ${b.label}${b.unitLong ? ` (${b.unitLong})` : ""}. Dashed line: straight-line trend.`),
+      h("details", {}, h("summary", {}, "Show as table"), table(["Country", a.label, b.label], P.map(p => [p.c, fmt(a, p.vx), fmt(b, p.vy)])))),
+    r ? h("div", { class: "card" }, h("h3", {}, "Does the link hold up?"), h("div", { class: "verdicts" },
+      h("div", {}, h("strong", {}, `${sgn(r.rho)} across ${r.n} countries`), h("div", { class: "small" }, "Rank correlation: 0 is no link, 1 or −1 is a perfect one.")),
+      h("div", {}, h("strong", {}, `${ch[0] ? "● Unlikely" : "○ Could easily"} to be chance`), h("div", { class: "small" }, `Adjusted for testing thousands of pairs (q ${r.q < .001 ? "< 0.001" : "= " + r.q.toFixed(3)}).`)),
+      h("div", {}, h("strong", {}, ch[1] == null ? "– Wealth check does not apply" : `${ch[1] ? "● Holds" : "○ Fades"} at equal GDP per person`), h("div", { class: "small" }, r.partial == null ? "" : `${sgn(r.partial)} after removing the part explained by GDP per capita.`)),
+      h("div", {}, h("strong", {}, ch[2] == null ? "– Not enough history to test over time" : `${ch[2] ? "● Also seen" : "○ Not seen"} within countries over time`), h("div", { class: "small" }, r.within == null ? "" : `${sgn(r.within)}: when one changed in a country since 1995, did the other? This is the hardest test, though still not proof of cause.`))),
+      r.fam ? h("p", { class: "small" }, "These two are partly built from the same data, so a link is expected.") : null, [a, b].filter(m => m.note).map(m => h("p", { class: "small" }, `${m.label}: ${m.note}`))) : null),
+    h("div", { class: "card" }, h("h3", {}, `Strongest links with ${lc(a.label)}`), h("div", { class: "controls" }, pick("Overlapping measures", "strict", [["1", "Hide"], ["", "Show"]])),
+      table(["Measure", "Area", "Link", "Checks passed"], top.map(x => [go(x.m.label, { y: x.m.id }), x.m.domain, sgn(x.r.rho), dots(x.ch)]), 2), h("p", { class: "small" }, "Checks, in order: unlikely to be chance, holds at equal GDP, moves together over time.")),
+    h("div", { class: "card" }, h("h3", {}, "Scan two areas at once"), h("div", { class: "controls" }, pick("Rows", "da", D.domains.map(d => [d, d])), pick("Columns", "db", D.domains.map(d => [d, d]))),
+      h("p", { class: "small" }, "Blue: they rise together. Red: one rises as the other falls. Grey: no link. Select a cell to open it above."),
+      h("div", { class: "scroll" }, h("svg", { viewBox: `0 0 ${hl + Bm.length * cs + 130} ${ht + A.length * cs}`, style: `width:${hl + Bm.length * cs + 130}px;max-width:none`, role: "group", "aria-label": "Correlation grid" },
+        Bm.map((m, j) => h("text", { transform: `translate(${hl + j * cs + 16},${ht - 8}) rotate(-50)` }, m.label.length > 32 ? m.label.slice(0, 31) + "…" : m.label)),
+        A.map((m, i) => [h("text", { x: hl - 8, y: ht + i * cs + 17, "text-anchor": "end", class: "on" }, m.label.length > 38 ? m.label.slice(0, 37) + "…" : m.label), Bm.map((q, j) => { const c = corr(m.id, q.id); return c ? h("rect", { class: "hit", x: hl + j * cs + 1, y: ht + i * cs + 1, width: cs - 2, height: cs - 2, rx: 3, fill: shade(c.rho), tip: `${sgn(c.rho)}\n${m.label}\n${q.label}`, onclick: () => { set({ x: m.id, y: q.id }); scrollTo(0, 0); } }) : null; })]))))]; }
+
+/* ---------- Trade-offs ---------- */
+function vTrade() {
+  const L = M[S.lever], hi = S.side === "high", s = hi ? 1 : -1, all = links(S.lever, true).filter(x => x.m.dir && x.r.q < .05).map(x => ({ ...x, good: x.r.rho * x.m.dir * s > 0, p: passed(x.ch) })).sort((a, b) => b.p - a.p || Math.abs(b.r.rho) - Math.abs(a.r.rho));
+  const v = C.map((c, i) => [c, L.latest[i], L.year[i]]).filter(x => x[1] != null && x[2] >= D.fresh).sort((a, b) => s * (b[1] - a[1])), t = Math.round(v.length / 3), G = v.slice(0, t).map(x => x[0]), O = v.slice(-t).map(x => x[0]);
+  const med = a => { a.sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; }, avg = (m, g) => fmt(m, med(g.map(c => val(m, c)).filter(x => x != null))), word = hi ? "High" : "Low", other = hi ? "Low" : "High";
+  const block = (title, good) => { const r = all.filter(x => x.good === good); return h("div", { class: "card" }, h("h3", {}, h("span", { class: good ? "good" : "bad" }, good ? "+ " : "− "), title), h("p", { class: "small" }, r.length ? `${r.length} measure${r.length > 1 ? "s" : ""}` + (r.length > 12 ? ", strongest evidence first (12 shown)" : "") : ""), r.length ? table(["Measure", `${word} third`, `${other} third`, "Checks"], r.slice(0, 12).map(x => [go(x.m.label, { view: "relate", x: S.lever, y: x.m.id }), avg(x.m, G), avg(x.m, O), dots(x.ch)])) : h("p", {}, "Nothing passes the chance test.")); };
+  return [h("h2", {}, `What comes with ${hi ? "high" : "low"} ${lc(L.label)}?`), h("p", { class: "sub" }, "The good and bad outcomes that go with a national trait. These are patterns, not proven effects: a third factor, or the reverse direction, can produce the same picture. Three filled dots is the strongest evidence here."),
+    h("div", { class: "controls" }, pick("Trait", "lever", mOpts(OK)), pick("Level", "side", [["high", "High"], ["low", "Low"]])),
+    h("div", { class: "card" }, h("div", {}, h("strong", {}, `${word} third: `), G.map((c, i) => [i ? ", " : "", go(c, { view: "country", c })])), h("div", { class: "small" }, `Median ${avg(L, G)}, against ${avg(L, O)} for the ${other.toLowerCase()} third: ${O.join(", ")}.`), L.note ? h("p", { class: "small" }, L.note) : null),
+    h("div", { class: "grid" }, block("Tends to come with better", true), block("Tends to come with worse", false)), h("p", { class: "small" }, "Dots, in order: unlikely to be chance, holds at equal GDP per person, moves together over time inside countries. A dash means it cannot be tested. Values are the median of each third.")]; }
+
+/* ---------- Measures ---------- */
+function vMeasures() {
+  const m = M[S.m], cs = [...new Set([S.a, S.b, S.d].filter(Boolean))], STAT = { ok: "Used everywhere", "size-driven total": "Shown only: depends on population size", category: "Shown only: a category", "no variation": "Shown only: nearly identical everywhere", "global series only": "Shown only: not published by country", outdated: `Shown only: data ends before ${D.fresh}`, "too few countries": "Shown only: too few countries", "not comparable": "Shown only: definitions differ by country" };
+  const parts = [];
+  if (m.latest) { const rows = C.map((c, i) => [c, m.latest[i], m.year[i]]).filter(r => r[1] != null);
+    if (!rows.length) parts.push(h("div", { class: "card" }, h("p", {}, "OWID has no data on this measure for the countries covered here.")));
+    else if (m.status === "category") parts.push(h("div", { class: "card" }, table(["Country", "Value", "Year"], rows.map(r => [r[0], m.id === "montreal" ? "Member" : fmt(m, r[1]), r[2]]), 2)));
+    else { rows.sort((a, b) => (m.dir < 0 ? 1 : -1) * (a[1] - b[1])); const W = 540, L = 130, w = 300, mx = Math.max(0, ...rows.map(r => r[1])), mn = Math.min(0, ...rows.map(r => r[1])), X = v => L + (v - mn) / (mx - mn || 1) * w;
+      parts.push(h("div", { class: "card" }, h("h3", {}, m.dir ? "Best to worst" : "High to low"), h("svg", { viewBox: `0 0 ${W} ${rows.length * 22}`, role: "group", "aria-label": m.label + " by country" }, rows.map(([c, v, y], i) => { const q = cs.indexOf(c); return h("g", { class: "hit", onclick: () => set({ view: "country", c }), tip: `${c}\n${fmt(m, v)} (${y})` }, h("rect", { x: 0, y: i * 22, width: W, height: 22, fill: "transparent" }), h("text", { x: L - 8, y: i * 22 + 15, "text-anchor": "end", class: "on" }, c),
+        h("rect", { x: Math.min(X(0), X(v)), y: i * 22 + 4, width: Math.max(1, Math.abs(X(v) - X(0))), height: 14, rx: 3, fill: q >= 0 ? COL[q] : "var(--mute)" }), h("text", { x: Math.max(X(0), X(v)) + 6, y: i * 22 + 15 }, `${fmt(m, v)}${y < 2020 ? ` (${y})` : ""}`)); })))); } }
+  const ser = m.world ? [["World", m.world[0], m.world[1], 0]] : m.series ? cs.map((c, q) => [c, m.years, m.series[C.indexOf(c)], q]).filter(x => x[2]) : [];
+  if (ser.length || m.series?.some(Boolean)) { const W = 560, H = 380, L = 56, R = 104, all = (m.world ? [m.world[1]] : m.series.filter(Boolean)).flat().filter(v => v != null), ys = m.world ? m.world[0] : m.years;
+    let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) hi = lo + 1; const y0 = ys[0], y1 = Math.max(ys.at(-1), y0 + 1), X = y => L + (y - y0) / (y1 - y0) * (W - L - R), Y = v => 10 + (hi - v) / (hi - lo) * (H - 44);
+    const line = (vals, p) => { const pt = vals.map((v, i) => v == null ? null : `${X(ys[i])},${Y(v)}`).filter(Boolean); return pt.length > 1 ? h("polyline", { points: pt.join(" "), fill: "none", "stroke-linejoin": "round", ...p }) : null; };
+    const ends = ser.map(([n, y, v, q]) => { const i = v.findLastIndex(x => x != null); return { n, q, x: X(y[i]), y: Y(v[i]), ly: Y(v[i]) }; }).sort((a, b) => a.y - b.y); ends.forEach((e, i) => { if (i) e.ly = Math.max(e.ly, ends[i - 1].ly + 15); });
+    const hair = h("line", { y1: 10, y2: H - 34, stroke: "var(--axis)", visibility: "hidden" }), svg = h("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": m.label + " over time" }, ticks(lo, hi).map(t => [h("line", { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }), h("text", { x: L - 8, y: Y(t) + 4, "text-anchor": "end" }, num(t))]), ticks(y0, y1, 5).filter(t => t % 1 === 0).map(t => h("text", { x: X(t), y: H - 14, "text-anchor": "middle" }, String(t))),
+      m.world ? null : m.series.map(v => v && line(v, { stroke: "var(--mute)", "stroke-width": 1, opacity: .35 })), hair, ser.map(([, , v, q]) => line(v, { stroke: COL[q], "stroke-width": 2 })), ends.map(e => [h("circle", { cx: e.x, cy: e.y, r: 4, fill: COL[e.q], stroke: "var(--surface)", "stroke-width": 2 }), h("line", { x1: e.x + 6, y1: e.y, x2: W - R + 10, y2: e.ly, stroke: "var(--axis)" }), h("text", { x: W - R + 13, y: e.ly + 4, class: "on" }, e.n)]));
+    svg.addEventListener("pointermove", ev => { const b = svg.getBoundingClientRect(), yr = y0 + ((ev.clientX - b.left) * W / b.width - L) / (W - L - R) * (y1 - y0), i = ys.reduce((p, y, j) => Math.abs(y - yr) < Math.abs(ys[p] - yr) ? j : p, 0); hair.setAttribute("x1", X(ys[i])); hair.setAttribute("x2", X(ys[i])); hair.setAttribute("visibility", "visible");
+      tip.textContent = ys[i] + "\n" + ser.map(x => `${fmt(m, x[2][i])}  ${x[0]}`).join("\n"); tip.hidden = false; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 220) + "px"; tip.style.top = ev.clientY + 16 + "px"; }); svg.addEventListener("pointerleave", () => { tip.hidden = true; hair.setAttribute("visibility", "hidden"); });
+    parts.push(h("div", { class: "card" }, h("h3", {}, "Over time"), h("div", {}, ser.map(x => h("span", { class: "key" }, mark(x[3]), x[0]))), svg, m.world ? null : h("p", { class: "small" }, "Faint lines are the other countries."))); }
+  return [h("h2", {}, m.label), h("p", { class: "sub" }, m.desc || m.unitLong), m.note ? h("p", {}, m.note) : null, h("p", { class: "small" }, [m.unitLong && `Unit: ${m.unitLong}. `, `Source: ${m.source}. `, h("a", { href: m.url, target: "_blank", rel: "noopener", style: "color:inherit" }, "Open on Our World in Data")]),
+    h("div", { class: "controls" }, pick("Measure", "m", mOpts(D.measures)), pick("Highlight", "a", countryOpts), pick("and", "b", countryOpts), pick("and", "d", [["", "None"], ...countryOpts])), h("div", { class: "grid" }, parts),
+    h("div", { class: "card" }, h("details", {}, h("summary", {}, "All measures, coverage and how each is used"), table(["Measure", "Area", "Better when", "Countries", "Typical year", "Use"], [...D.measures.map(x => { const y = (x.year || []).filter(Boolean).sort(); return [go(x.label, { m: x.id }), x.domain, x.dir > 0 ? "higher" : x.dir < 0 ? "lower" : "no clear direction", String(x.n), y.length ? String(y[y.length >> 1]) : "–", STAT[x.status]]; }), ...Object.entries(D.unavailable).map(([a, b]) => [a, "–", "–", "0", "–", "Not available: " + b])], 9)))]; }
+
+/* ---------- routing ---------- */
+const V = { groups: vGroups, country: vCountry, compare: vCompare, relate: vRelate, trade: vTrade, measures: vMeasures };
+function render() {
+  S = { ...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) }; tip.hidden = true;
+  if (!V[S.view]) S.view = "groups"; for (const k of ["c", "a", "b"]) if (!C.includes(S[k])) S[k] = DEF[k]; if (S.d && !C.includes(S.d)) S.d = "";
+  for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
+  document.getElementById("nav").replaceChildren(...Object.entries(VIEWS).map(([k, t]) => { const p = new URLSearchParams(); for (const q in S) if (q !== "view" && S[q] !== DEF[q]) p.set(q, S[q]); p.set("view", k); return h("a", { href: "#" + p, "aria-current": k === S.view ? "page" : null }, t); }));
+  main.replaceChildren(...V[S.view]().flat(9).filter(Boolean)); }
+document.getElementById("foot").textContent = `Data: Our World in Data and its original sources, downloaded ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures.`;
+addEventListener("hashchange", render); render();
