@@ -4,7 +4,7 @@ const IDX = Object.fromEntries(D.corrIds.map((id, i) => [id, i])), FAM = new Set
 const OK = D.corrIds.map(i => M[i]), COL = [1, 2, 3, 4, 5, 6].map(i => `var(--s${i})`);
 const main = document.getElementById("main"), tip = document.getElementById("tip");
 const VIEWS = { groups: "Groups", country: "Country profile", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
-const DEF = { view: "groups", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
+const DEF = { view: "groups", gt: "map", g1: "0", g2: "1", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
 let S = { ...DEF };
 
 /* ---------- helpers ---------- */
@@ -30,6 +30,7 @@ const shortUnit = m => m.unit && m.unit.length <= 9 ? m.unit : "";
 const fmt = (m, v) => { if (v == null) return "no data"; if (typeof v === "string") return v[0].toUpperCase() + v.slice(1); const u = shortUnit(m); return u === "%" ? num(v) + "%" : u[0] === "$" ? "$" + num(v) + u.slice(1) : num(v) + (u ? " " + u : ""); };
 const val = (m, c) => m.latest ? m.latest[C.indexOf(c)] : null;
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const med = a => { a = [...a].sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; };
 const sgn = v => (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2);
 const lc = s => /^[A-Z][a-z]/.test(s) && !/ [A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 function corr(a, b) { let i = IDX[a], j = IDX[b]; if (i == null || j == null || i === j) return null; if (i < j) [i, j] = [j, i];
@@ -72,6 +73,7 @@ function placeLabels(pts, W, H) { const boxes = pts.map(p => [p.x - 6, p.y - 6, 
 /* ---------- Groups ---------- */
 const traitText = ([id, z]) => [z > 0 ? "higher " : "lower ", go(lc(M[id].label), { view: "measures", m: id })];
 function vGroups() {
+  if (S.gt === "profile") return vGroupProfile(); if (S.gt === "compare") return vGroupCompare(); if (S.gt === "all") return vGroupAll();
   const B = D.clusters[S.area] || D.clusters["All areas"], k = S.k || String(B.best), K = B.k[k], n = +k, W = 720, H = 520, P = 26;
   const xs = B.xy.map(p => p[0]), ys = B.xy.map(p => p[1]), sc = (v, a, lo, hi) => lo + (v - Math.min(...a)) / (Math.max(...a) - Math.min(...a)) * (hi - lo);
   const pts = B.countries.map((c, i) => ({ c, t: c, x: sc(xs[i], xs, P, W - P - 40), y: sc(ys[i], ys, H - P, P), g: K.labels[i] }));
@@ -79,18 +81,100 @@ function vGroups() {
   const end = (a, s) => B.loadings[a].filter(l => Math.sign(l[1]) === s).slice(0, 2).map(l => lc(M[l[0]].label)).join(", ");
   const axis = (a, plus, minus) => [end(a, 1) && `${plus}: higher ${end(a, 1)}.`, end(a, -1) && `${minus}: higher ${end(a, -1)}.`].filter(Boolean).join(" ");
   const out = C.filter(c => !B.countries.includes(c));
-  return [h("h2", {}, "Which countries resemble each other?"), h("p", { class: "sub" }, `Countries close together have similar results across ${B.measures.length} measures. Groups are found from the numbers alone; geography is not an input.`),
-    h("div", { class: "controls" }, pick("Compare on", "area", Object.keys(D.clusters).map(a => [a, a]), { also: { k: "" } }), pick("Number of groups", "k", [3, 4, 5, 6].map(x => [String(x), x + (x === B.best ? " (best separated)" : "")]), { value: k })),
+  return [groupTabs(), h("h2", {}, "Which countries resemble each other?"), h("p", { class: "sub" }, `Countries close together have similar results across ${B.measures.length} measures. Groups are found from the numbers alone; geography is not an input.`),
+    h("div", { class: "controls" }, groupPicks()),
     h("div", { class: "grid wide" }, h("div", { class: "card" }, h("div", {}, [...Array(n).keys()].map(g => h("span", { class: "key" }, mark(g), "Group " + "ABCDEF"[g]))),
       h("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Similarity map of countries" }, pts.map(p => h("g", { class: "hit", onclick: () => set({ view: "country", c: p.c }), tip: `${p.c}\nGroup ${"ABCDEF"[p.g]}\nMost similar: ${nearest(p.c, S.area === "All areas" ? null : S.area).slice(0, 3).map(x => x[0]).join(", ")}` },
         h("circle", { cx: p.x, cy: p.y, r: 13, fill: "transparent" }), h("path", { d: SH[p.g](p.x, p.y, 5.5), fill: COL[p.g], stroke: "var(--surface)", "stroke-width": 1.5 }))), placeLabels(pts, W, H)),
       h("p", { class: "small" }, axis(0, "Right", "Left")), h("p", { class: "small" }, axis(1, "Top", "Bottom")),
       h("p", { class: "small" }, `This flat map keeps ${Math.round(100 * (B.var[0] + B.var[1]))}% of the variation, so some neighbours are less alike than they look. Group membership uses all of it.`)),
     h("div", { class: "card" }, h("h3", {}, "What defines each group"), h("p", { class: "small" }, `${st} (agreement ${K.stability} of 1 when a random 30% of measures is dropped). Boundaries are gradual, not sharp (separation ${K.sil} of 1).`),
-      [...Array(n).keys()].map(g => h("div", { style: "margin:16px 0" }, h("div", { class: "key" }, mark(g), h("strong", {}, "Group " + "ABCDEF"[g])),
+      [...Array(n).keys()].map(g => h("div", { style: "margin:16px 0" }, h("div", { class: "key" }, mark(g), h("strong", {}, go("Group " + "ABCDEF"[g], { gt: "profile", g1: String(g) }))),
         h("div", {}, B.countries.filter((_, i) => K.labels[i] === g).flatMap((c, i) => [i ? ", " : "", go(c, { view: "country", c })])),
         h("div", { class: "small" }, "Compared with the rest: ", K.traits[g].slice(0, 5).flatMap((t, i) => [i ? ", " : "", ...traitText(t)])))),
       out.length ? h("p", { class: "small" }, `Left out for missing data: ${out.join(", ")}.`) : null))]; }
+
+/* ---------- Group profile and comparison ---------- */
+const GT = { map: "Map", profile: "Group profile", compare: "Compare groups", all: "All groups" }, GL = g => "Group " + "ABCDEF"[g];
+const GNOTE = "Groups were formed from many of these same measures, so differences between them are expected. This describes the groups; it is not a test of whether they differ.";
+const groupTabs = () => h("div", { class: "tabs", role: "group", "aria-label": "Group views" }, Object.entries(GT).map(([k, t]) => h("button", { "aria-pressed": String(k === S.gt), onclick: () => set({ gt: k }) }, t)));
+function groupPicks() { const B = D.clusters[S.area], k = S.k || String(B.best);
+  return [pick("Group countries by", "area", Object.keys(D.clusters).map(a => [a, a]), { also: { k: "", g1: "0", g2: "1" } }), pick("Number of groups", "k", [3, 4, 5, 6].map(x => [String(x), x + (x === B.best ? " (best separated)" : "")]), { value: k, also: { g1: "0", g2: "1" } })]; }
+function groupSets() { const B = D.clusters[S.area], K = B.k[S.k || String(B.best)], n = Math.max(...K.labels) + 1; return [...Array(n).keys()].map(g => B.countries.filter((_, i) => K.labels[i] === g)); }
+const gOpts = sets => sets.map((x, g) => [String(g), `${GL(g)}: ${x.slice(0, 2).join(", ")}${x.length > 2 ? ` +${x.length - 2}` : ""}`]);
+const vals = (m, cs) => cs.map(c => val(m, c)).filter(v => v != null), zs = (m, cs) => cs.map(c => m.z[C.indexOf(c)]).filter(v => v != null);
+const usable = (m, cs) => zs(m, cs).length >= Math.max(1, cs.length / 2);   // at least half the group must have data
+const gAvg = (m, cs) => mean(zs(m, cs)), gMed = (m, cs) => fmt(m, med(vals(m, cs)));
+const gRange = (m, cs) => { const v = vals(m, cs); return v.length < 2 ? "–" : `${num(Math.min(...v))} to ${num(Math.max(...v))}`; };
+const GM = () => OK.filter(m => !m.flags.includes("dup"));
+const gScore = (cs, d) => mean(cs.map(c => domScore(c, d)).filter(v => v != null));
+function gDist(a, b, dom) { const per = {}; for (const m of GM()) if ((!dom || m.domain === dom) && usable(m, a) && usable(m, b)) (per[m.domain] ??= []).push((gAvg(m, a) - gAvg(m, b)) ** 2);
+  const v = Object.values(per).filter(x => x.length >= 3).map(mean); return v.length ? Math.sqrt(mean(v)) : null; }
+const memberLinks = cs => cs.flatMap((c, i) => [i ? ", " : "", go(c, { view: "country", c })]);
+const apart = (m, a, b) => { const x = vals(m, a), y = vals(m, b); return Math.min(...x) > Math.max(...y) || Math.min(...y) > Math.max(...x); };
+// Vertical nudges so marks with nearly equal values stay visible instead of covering each other
+function dodge(xs) { const put = []; return xs.map(x => { const o = [0, -10, 10, -5, 5].find(d => put.every(p => Math.hypot(p[0] - x, p[1] - d) >= 10)) ?? 0; put.push([x, o]); return o; }); }
+// Position by area: one row per area, small marks for members, large mark for the group average
+function areaChart(groups, dot = .4, nums = true) { const W = 720, L = 210, w = 440, X = v => L + v / 100 * w, ds = D.domains.map(d => [d, groups.map(x => gScore(x.cs, d))]).filter(x => x[1].every(v => v != null));
+  return h("div", { class: "scroll" }, h("svg", { viewBox: `0 0 ${W} ${ds.length * 38 + 24}`, style: "min-width:480px", role: "group", "aria-label": "Standing by area" }, h("text", { x: X(0), y: 12 }, "Last"), h("text", { x: X(50), y: 12, "text-anchor": "middle" }, "Middle"), h("text", { x: X(100), y: 12, "text-anchor": "end" }, "First"),
+    h("line", { x1: X(50), x2: X(50), y1: 20, y2: ds.length * 38 + 20, stroke: "var(--axis)" }), ds.map(([d, sc], j) => { const y = j * 38 + 40, off = dodge(sc.map(X)); return h("g", { tip: d + "\n" + groups.map((x, i) => `${Math.round(sc[i])}  ${GL(x.g)}`).join("\n") }, h("rect", { x: 0, y: y - 18, width: W, height: 36, fill: "transparent" }), h("text", { x: L - 14, y: y + 4, "text-anchor": "end", class: "on" }, d), h("line", { x1: X(0), x2: X(100), y1: y, y2: y, stroke: "var(--grid)" }),
+      dot && groups.map(x => x.cs.map(c => domScore(c, d)).filter(v => v != null).map(v => h("circle", { cx: X(v), cy: y, r: 3, fill: COL[x.g], opacity: dot }))), groups.map((x, i) => h("path", { d: SH[x.g](X(sc[i]), y + off[i], 6.5), fill: COL[x.g], stroke: "var(--surface)", "stroke-width": 2 })), nums && h("text", { x: W, y: y + 4, "text-anchor": "end", class: "on" }, sc.map(v => Math.round(v)).join("  ·  "))); }))); }
+function vGroupProfile() {
+  const sets = groupSets(), g = Math.min(+S.g1 || 0, sets.length - 1), cs = sets[g], rest = sets.flat().filter(c => !cs.includes(c));
+  const ms = GM().filter(m => usable(m, cs) && usable(m, rest)).map(m => ({ m, d: gAvg(m, cs) - gAvg(m, rest) })), dirM = ms.filter(x => x.m.dir).map(x => ({ ...x, s: x.d * x.m.dir })).sort((a, b) => b.s - a.s);
+  const rows = l => l.length ? table(["Measure", "Group", "Range inside", "Others"], l.map(({ m }) => [go(m.label, { view: "measures", m: m.id }), gMed(m, cs), gRange(m, cs), gMed(m, rest)])) : h("p", {}, "No clear differences from the other countries.");
+  const near = sets.map((x, i) => [i, i === g ? null : gDist(cs, x)]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
+  // how close each member is to its own group, and to the nearest other group
+  const fit = cs.map(c => { const to = x => mean(x.filter(y => y !== c).map(y => dist(c, y)).filter(v => v != null)), o = sets.map((x, i) => [i, i === g ? null : to(x)]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0]; return { c, own: to(cs), o }; }).sort((a, b) => a.own - b.own);
+  const alike = ms.filter(({ m }) => zs(m, cs).length === cs.length).map(({ m }) => { const z = zs(m, cs); return { m, r: Math.sqrt(mean(z.map(v => (v - mean(z)) ** 2))) }; }).sort((a, b) => a.r - b.r);
+  return [groupTabs(), h("h2", {}, h("span", { class: "key" }, mark(g), GL(g))), h("p", {}, memberLinks(cs)),
+    h("div", { class: "controls" }, groupPicks(), pick("Group", "g1", gOpts(sets), { value: String(g) }), h("button", { onclick: () => set({ gt: "compare", g1: String(g), g2: String(near[0][0]) }) }, `Compare with ${GL(near[0][0])}, the most similar`)),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Standing by area"), h("p", { class: "small" }, "Large mark: group average. Small dots: its members. Based on measures where one direction is clearly better, ranked among all 39 countries."), areaChart([{ g, cs }])),
+      h("div", { class: "card" }, h("h3", {}, "How well each member fits"), cs.length > 2 ? [h("p", { class: "small" }, "Most typical member first, across all areas. Lower distance means more alike."), table(["Country", "Distance to own group", "Nearest other group"], fit.map(x => [go(x.c, { view: "country", c: x.c }), x.own.toFixed(2), `${GL(x.o[0])}, ${x.o[1].toFixed(2)}${x.o[1] < x.own ? " (closer)" : ""}`])), fit.some(x => x.o[1] < x.own) ? h("p", { class: "small" }, "“Closer” marks borderline members: on average they are nearer to another group's countries than to their own.") : null] : h("p", {}, "Too few members to say who is typical."))),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Strengths"), rows(dirM.filter(x => x.s >= .3).slice(0, 10))), h("div", { class: "card" }, h("h3", {}, "Weak spots"), rows(dirM.filter(x => x.s <= -.3).reverse().slice(0, 10)))),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "What makes it unusual"), h("p", { class: "small" }, "Largest differences on measures with no better or worse direction."), rows(ms.filter(x => !x.m.dir && Math.abs(x.d) >= .3).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 8))),
+      cs.length > 1 ? h("div", { class: "card" }, h("h3", {}, "What its members share"), h("p", { class: "small" }, "Where members are closest to each other, whether or not the group stands out."), rows(alike.slice(0, 8))) : null),
+    h("p", { class: "small" }, "Group and Others are medians. " + GNOTE)]; }
+function vGroupCompare() {
+  const sets = groupSets(), g1 = Math.min(+S.g1 || 0, sets.length - 1); let g2 = Math.min(+S.g2 || 0, sets.length - 1); if (g1 === g2) g2 = g1 ? 0 : 1;
+  const a = sets[g1], b = sets[g2], G = [{ g: g1, cs: a }, { g: g2, cs: b }], ms = GM().filter(m => (S.dom === "All areas" || m.domain === S.dom) && usable(m, a) && usable(m, b)), gap = m => gAvg(m, a) - gAvg(m, b);
+  const s = [...ms].sort((x, y) => Math.abs(gap(y)) - Math.abs(gap(x))), diff = s.slice(0, 14), same = s.slice(14).reverse().slice(0, 8), lead = ms.filter(m => m.dir && Math.abs(gap(m)) >= .5), w1 = lead.filter(m => gap(m) * m.dir > 0).length, sep = ms.filter(m => apart(m, a, b)).length;
+  const legend = () => h("div", {}, G.map(x => h("span", { class: "key" }, mark(x.g), GL(x.g))), h("span", { class: "small" }, "Large mark: group average. Small dots: members. ↑ higher is better, ↓ lower is better."));
+  const strip = list => { const W = 1100, L = 330, w = 470, X = z => L + (z + 2.5) / 5 * w; return h("div", { class: "scroll" }, h("svg", { viewBox: `0 0 ${W} ${list.length * 38 + 26}`, style: "min-width:760px", role: "group", "aria-label": "Positions of the two groups on each measure" }, h("text", { x: X(-2.5), y: 12 }, "Low"), h("text", { x: X(0), y: 12, "text-anchor": "middle" }, "Average of all countries"), h("text", { x: X(2.5), y: 12, "text-anchor": "end" }, "High"),
+    list.map((m, j) => { const y = j * 38 + 40; return h("g", { class: "hit", onclick: () => { set({ view: "measures", m: m.id }); scrollTo(0, 0); }, tip: m.label + "\n" + G.map(x => `${gMed(m, x.cs)}  ${GL(x.g)} median (${gRange(m, x.cs)})`).join("\n") }, h("rect", { x: 0, y: y - 18, width: W, height: 36, fill: "transparent" }), h("text", { x: L - 14, y: y + 4, "text-anchor": "end", class: "on" }, m.label + (m.dir ? (m.dir > 0 ? " ↑" : " ↓") : "")), h("line", { x1: L, x2: L + w, y1: y, y2: y, stroke: "var(--grid)" }),
+      G.map((x, i) => zs(m, x.cs).map(z => h("circle", { cx: X(z), cy: y + (i ? 5 : -5), r: 3, fill: COL[x.g], opacity: .2 }))), G.map((x, i) => h("path", { d: SH[x.g](X(gAvg(m, x.cs)), y + (i ? 5 : -5), 6.5), fill: COL[x.g], stroke: "var(--surface)", "stroke-width": 2 })), h("text", { x: L + w + 16, y: y + 4, class: "on" }, G.map(x => gMed(m, x.cs)).join("  ·  ") + (apart(m, a, b) ? "   no overlap" : ""))); }))); };
+  const pairs = a.flatMap(x => b.map(y => [x, y, dist(x, y)])).filter(p => p[2] != null).sort((p, q) => p[2] - q[2]);
+  return [groupTabs(), h("h2", {}, `${GL(g1)} vs. ${GL(g2)}`), h("p", { class: "sub" }, `${GL(g1)} is clearly ahead on ${w1} measures and ${GL(g2)} on ${lead.length - w1}, counting only those with a better direction. ${sep ? `On ${sep} of ${ms.length} measures there is no overlap between their members.` : `Their members overlap on all ${ms.length} measures, so these are tendencies and not hard divides.`}`),
+    h("div", { class: "controls" }, groupPicks(), pick("First", "g1", gOpts(sets), { value: String(g1), also: { g2: String(g2) } }), pick("Second", "g2", gOpts(sets), { value: String(g2), also: { g1: String(g1) } }), pick("Show measures from", "dom", ["All areas", ...D.domains].map(d => [d, d]))),
+    h("div", { class: "card" }, G.map(x => h("div", { style: "margin-bottom:6px" }, h("span", { class: "key" }, mark(x.g), h("strong", {}, go(GL(x.g), { gt: "profile", g1: String(x.g) }))), memberLinks(x.cs)))),
+    h("div", { class: "card" }, h("h3", {}, "Where they differ most"), legend(), strip(diff)), same.length ? h("div", { class: "card" }, h("h3", {}, "Where they are most alike"), legend(), strip(same)) : null,
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Standing by area"), h("p", { class: "small" }, `Average position among all 39 countries. Numbers: ${GL(g1)} · ${GL(g2)}.`), areaChart(G, .2)),
+      h("div", { class: "card" }, h("h3", {}, "Countries that bridge the two"), h("p", { class: "small" }, "The most alike pairs across the divide, over all areas."), table([GL(g1), GL(g2), ""], pairs.slice(0, 6).map(([x, y]) => [x, y, go("Compare", { view: "compare", a: x, b: y, d: "" })]), 9))),
+    h("div", { class: "card" }, h("details", {}, h("summary", {}, "Show every measure as a table"), table(["Measure", `${GL(g1)} median`, "Range", `${GL(g2)} median`, "Range"], ms.map(m => [m.label, gMed(m, a), gRange(m, a), gMed(m, b), gRange(m, b)])))),
+    h("p", { class: "small" }, "The numbers beside each row are group medians. " + GNOTE)]; }
+
+function vGroupAll() {
+  const sets = groupSets(), G = sets.map((cs, g) => ({ g, cs })), ms = GM().filter(m => (S.dom === "All areas" || m.domain === S.dom) && G.filter(x => usable(m, x.cs)).length > 1);
+  const z = (m, x) => usable(m, x.cs) ? gAvg(m, x.cs) : null, avg = (m, x) => usable(m, x.cs) ? mean(vals(m, x.cs)) : null, spread = m => { const v = G.map(x => z(m, x)).filter(q => q != null); return Math.max(...v) - Math.min(...v); };
+  const sorted = [...ms].sort((a, b) => spread(b) - spread(a)), all = S.dom === "All areas", judged = sorted.filter(m => m.dir).slice(0, all ? 20 : 99), neutral = sorted.filter(m => !m.dir).slice(0, all ? 10 : 99), arrow = m => m.dir ? (m.dir > 0 ? " ↑" : " ↓") : "";
+  const legend = () => h("div", {}, G.map(x => h("span", { class: "key" }, mark(x.g), GL(x.g))));
+  const W = 1100, L = 330, w = 740, X = v => L + (v + 2.5) / 5 * w;
+  const chart = (list, left, right) => h("div", { class: "scroll" }, h("svg", { viewBox: `0 0 ${W} ${list.length * 34 + 26}`, style: "min-width:700px", role: "group", "aria-label": "Average of every group on each measure" }, h("text", { x: X(-2.5), y: 12 }, left), h("text", { x: X(0), y: 12, "text-anchor": "middle" }, "Average of all countries"), h("text", { x: X(2.5), y: 12, "text-anchor": "end" }, right),
+    list.map((m, j) => { const y = j * 34 + 38, have = G.filter(x => z(m, x) != null), off = dodge(have.map(x => X(z(m, x) * (m.dir || 1)))); return h("g", { class: "hit", onclick: () => { set({ view: "measures", m: m.id }); scrollTo(0, 0); }, tip: m.label + (m.dir < 0 ? " (lower is better)" : m.dir > 0 ? " (higher is better)" : "") + "\n" + have.map(x => `${fmt(m, avg(m, x))}  ${GL(x.g)}`).join("\n") }, h("rect", { x: 0, y: y - 16, width: W, height: 32, fill: "transparent" }), h("text", { x: L - 14, y: y + 4, "text-anchor": "end", class: "on" }, m.label + arrow(m)), h("line", { x1: L, x2: L + w, y1: y, y2: y, stroke: "var(--grid)" }),
+      have.map((x, i) => h("path", { d: SH[x.g](X(z(m, x) * (m.dir || 1)), y + off[i], 6), fill: COL[x.g], stroke: "var(--surface)", "stroke-width": 2 }))); })));
+  // bold marks the best average in each row, where one direction is better
+  const row = (label, dir, v, show) => { const have = v.filter(q => q != null), best = dir && have.length ? (dir > 0 ? Math.max(...have) : Math.min(...have)) : null; return [label, ...v.map(q => q == null ? "–" : q === best ? h("strong", {}, show(q)) : show(q))]; };
+  const heads = G.map(x => GL(x.g)), areas = D.domains.map(d => [d, G.map(x => gScore(x.cs, d))]).filter(x => x[1].some(v => v != null));
+  return [groupTabs(), h("h2", {}, "How the group averages compare"), h("p", { class: "sub" }, "Each mark is the average of a group's countries, and every country counts equally."),
+    h("div", { class: "controls" }, groupPicks(), pick("Show measures from", "dom", ["All areas", ...D.domains].map(d => [d, d]))),
+    h("div", { class: "card" }, G.map(x => h("div", { style: "margin-bottom:6px" }, h("span", { class: "key" }, mark(x.g), h("strong", {}, go(GL(x.g), { gt: "profile", g1: String(x.g) }))), memberLinks(x.cs)))),
+    h("div", { class: "card" }, h("h3", {}, "Standing by area"), h("p", { class: "small" }, "Average position among all 39 countries: 0 is last, 100 is first. Bold is the highest group."), h("div", {}, G.map(x => h("span", { class: "key" }, mark(x.g), GL(x.g)))),
+      h("div", { class: "grid" }, areaChart(G, 0, false), table(["Area", ...heads], areas.map(([d, v]) => row(d, 1, v, q => String(Math.round(q))))))),
+    judged.length ? h("div", { class: "card" }, h("h3", {}, all ? "Where the groups differ most" : S.dom), h("p", { class: "small" }, "Further right is always better. Measures marked ↓, where lower is better, are flipped to fit." + (all ? " These are the 20 with the widest gap between groups; pick an area above to see all of its measures." : " Widest gap first.")), legend(), chart(judged, "← Worse", "Better →")) : null,
+    neutral.length ? h("div", { class: "card" }, h("h3", {}, "No better or worse direction"), h("p", { class: "small" }, "These show how the groups differ, not who is doing better. Right simply means a higher value." + (all ? " The 10 widest gaps are shown." : "")), legend(), chart(neutral, "Low", "High")) : null,
+    h("div", { class: "card" }, h("h3", {}, "Average values"), h("p", { class: "small" }, "Bold is the best average where one direction is better. A dash means fewer than half the group has data."),
+      (S.dom === "All areas" ? D.domains : [S.dom]).map(d => [d, ms.filter(m => m.domain === d)]).filter(x => x[1].length).map(([d, l]) => h("details", { open: S.dom !== "All areas" }, h("summary", {}, `${d} (${l.length})`), table(["Measure", ...heads], l.map(m => row(go(m.label + arrow(m), { view: "measures", m: m.id }), m.dir, G.map(x => avg(m, x)), q => fmt(m, q))))))),
+    h("p", { class: "small" }, "These are averages, so one extreme country can pull a small group a long way. The other group tabs show medians, so their figures can differ. " + GNOTE)]; }
 
 /* ---------- Country ---------- */
 function domScore(c, d) { const p = OK.filter(m => m.domain === d && m.dir && !m.flags.includes("dup")).map(m => pct(m, c)).filter(x => x != null); return p.length >= 3 ? mean(p) : null; }
@@ -165,7 +249,7 @@ function vRelate() {
 function vTrade() {
   const L = M[S.lever], hi = S.side === "high", s = hi ? 1 : -1, all = links(S.lever, true).filter(x => x.m.dir && x.r.q < .05).map(x => ({ ...x, good: x.r.rho * x.m.dir * s > 0, p: passed(x.ch) })).sort((a, b) => b.p - a.p || Math.abs(b.r.rho) - Math.abs(a.r.rho));
   const v = C.map((c, i) => [c, L.latest[i], L.year[i]]).filter(x => x[1] != null && x[2] >= D.fresh).sort((a, b) => s * (b[1] - a[1])), t = Math.round(v.length / 3), G = v.slice(0, t).map(x => x[0]), O = v.slice(-t).map(x => x[0]);
-  const med = a => { a.sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; }, avg = (m, g) => fmt(m, med(g.map(c => val(m, c)).filter(x => x != null))), word = hi ? "High" : "Low", other = hi ? "Low" : "High";
+  const avg = (m, g) => fmt(m, med(g.map(c => val(m, c)).filter(x => x != null))), word = hi ? "High" : "Low", other = hi ? "Low" : "High";
   const block = (title, good) => { const r = all.filter(x => x.good === good); return h("div", { class: "card" }, h("h3", {}, h("span", { class: good ? "good" : "bad" }, good ? "+ " : "− "), title), h("p", { class: "small" }, r.length ? `${r.length} measure${r.length > 1 ? "s" : ""}` + (r.length > 12 ? ", strongest evidence first (12 shown)" : "") : ""), r.length ? table(["Measure", `${word} third`, `${other} third`, "Checks"], r.slice(0, 12).map(x => [go(x.m.label, { view: "relate", x: S.lever, y: x.m.id }), avg(x.m, G), avg(x.m, O), dots(x.ch)])) : h("p", {}, "Nothing passes the chance test.")); };
   return [h("h2", {}, `What comes with ${hi ? "high" : "low"} ${lc(L.label)}?`), h("p", { class: "sub" }, "The good and bad outcomes that go with a national trait. These are patterns, not proven effects: a third factor, or the reverse direction, can produce the same picture. Three filled dots is the strongest evidence here."),
     h("div", { class: "controls" }, pick("Trait", "lever", mOpts(OK)), pick("Level", "side", [["high", "High"], ["low", "Low"]])),
@@ -201,7 +285,7 @@ const V = { groups: vGroups, country: vCountry, compare: vCompare, relate: vRela
 function render() {
   S = { ...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) }; tip.hidden = true;
   if (!V[S.view]) S.view = "groups"; for (const k of ["c", "a", "b"]) if (!C.includes(S[k])) S[k] = DEF[k]; if (S.d && !C.includes(S.d)) S.d = "";
-  for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
+  for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (!GT[S.gt]) S.gt = "map"; if (S.dom !== "All areas" && !D.domains.includes(S.dom)) S.dom = DEF.dom; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
   document.getElementById("nav").replaceChildren(...Object.entries(VIEWS).map(([k, t]) => { const p = new URLSearchParams(); for (const q in S) if (q !== "view" && S[q] !== DEF[q]) p.set(q, S[q]); p.set("view", k); return h("a", { href: "#" + p, "aria-current": k === S.view ? "page" : null }, t); }));
   main.replaceChildren(...V[S.view]().flat(9).filter(Boolean)); }
 document.getElementById("foot").textContent = `Data: Our World in Data and its original sources, downloaded ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures.`;
