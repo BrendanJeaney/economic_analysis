@@ -3,9 +3,20 @@ const D = window.DATA, C = D.countries, M = Object.fromEntries(D.measures.map(m 
 const IDX = Object.fromEntries(D.corrIds.map((id, i) => [id, i])), FAM = new Set(D.families.map(f => f.join("|")));
 const OK = D.corrIds.map(i => M[i]), COL = [1, 2, 3, 4, 5, 6].map(i => `var(--s${i})`);
 const main = document.getElementById("main"), tip = document.getElementById("tip");
-const VIEWS = { groups: "Groups", country: "Country profile", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
-const DEF = { view: "groups", gt: "map", g1: "0", g2: "1", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
+const VIEWS = { groups: "Groups", country: "Country profile", trend: "Trends", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
+const DEF = { view: "groups", since: "2010", kind: "", gt: "map", g1: "0", g2: "1", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
 let S = { ...DEF };
+
+/* ---------- what counts as good or bad ---------- */
+// Defaults come from catalog.py. Your changes are kept in this browser and used by every view.
+const KEY = "good-bad-choices"; let MINE = {};
+try { MINE = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { MINE = {}; }
+for (const m of D.measures) m.dir0 = m.dir;
+function applyMine() { for (const m of D.measures) m.dir = [1, 0, -1].includes(MINE[m.id]) ? MINE[m.id] : m.dir0; }
+function choose(id, dir) { if (dir === M[id].dir0) delete MINE[id]; else MINE[id] = dir; saveMine(); }
+function saveMine() { try { localStorage.setItem(KEY, JSON.stringify(MINE)); } catch { /* storage blocked: choices last until the page closes */ } applyMine(); render(); }
+const changed = () => OK.filter(m => m.dir !== m.dir0).length;
+applyMine();
 
 /* ---------- helpers ---------- */
 // All text goes in through textContent, never innerHTML.
@@ -184,7 +195,7 @@ function vCountry() {
   const i = C.indexOf(c), odd = OK.filter(m => !m.dir && !m.flags.includes("dup") && m.z[i] != null).sort((a, b) => Math.abs(b.z[i]) - Math.abs(a.z[i])).slice(0, 8), near = nearest(c), W = 520, L = 210;
   const ds = D.domains.map(d => [d, domScore(c, d)]).filter(x => x[1] != null), cats = D.measures.filter(m => m.status === "category" && m.id !== "montreal" && val(m, c));
   return [h("h2", {}, c), h("p", { class: "sub" }, `Ranked against ${C.length - 1} other high-income countries, not the whole world: a low rank here can still be good globally.`),
-    h("div", { class: "controls" }, pick("Country", "c", countryOpts), h("button", { onclick: () => set({ view: "compare", a: c, b: near[0][0], d: "" }) }, `Compare with ${near[0][0]}`)),
+    h("div", { class: "controls" }, pick("Country", "c", countryOpts), h("button", { onclick: () => set({ view: "compare", a: c, b: near[0][0], d: "" }) }, `Compare with ${near[0][0]}`), h("button", { onclick: () => set({ view: "trend" }) }, "See trends")),
     h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Standing by area"), h("p", { class: "small" }, "Average position among peers on measures where one direction is clearly better. 0 is last, 100 is first, 50 is the middle."),
       h("svg", { viewBox: `0 0 ${W} ${ds.length * 34 + 8}`, role: "group", "aria-label": "Standing by area" }, h("line", { x1: L + 135, x2: L + 135, y1: 0, y2: ds.length * 34, stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }), ds.map(([d, v], j) => h("g", { tip: `${d}\n${Math.round(v)} of 100` }, h("rect", { x: 0, y: j * 34, width: W, height: 32, fill: "transparent" }),
         h("text", { x: L - 10, y: j * 34 + 20, "text-anchor": "end", class: "on" }, d), h("path", { d: `M${L},${j * 34 + 8}h${Math.max(0, v * 2.7 - 4)}q4,0 4,4v8q0,4 -4,4h${-Math.max(0, v * 2.7 - 4)}z`, fill: "var(--s1)" }), h("text", { x: L + 300, y: j * 34 + 20, "text-anchor": "end", class: "on" }, String(Math.round(v))))))),
@@ -192,6 +203,67 @@ function vCountry() {
     h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Strengths"), listed(c, dirM.slice(0, 10).map(x => x[0]))), h("div", { class: "card" }, h("h3", {}, "Weak spots"), listed(c, dirM.slice(-10).reverse().map(x => x[0])))),
     h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "What makes it unusual"), h("p", { class: "small" }, "Measures with no better or worse direction, furthest from the peer average. Rank 1 is the highest."), listed(c, odd)),
       h("div", { class: "card" }, h("h3", {}, "At a glance"), table(["", ""], cats.map(m => [m.label, `${fmt(m, val(m, c))} (${m.year[i]})`]), 9)))]; }
+
+/* ---------- Trends ---------- */
+const SCL = {}, SMALL = .2;   // changes under 0.2 of the usual gap between countries count as "little change"
+// Puts any year's value on the same scale the rest of the app uses: logged when strongly skewed, in standard deviations
+function scl(m) { return SCL[m.id] ??= (() => { const v = m.latest.filter((x, i) => x != null && m.year[i] >= D.fresh), sd = a => Math.sqrt(mean(a.map(x => (x - mean(a)) ** 2))), s0 = sd(v), a = mean(v), log = Math.min(...v) > 0 && mean(v.map(x => ((x - a) / s0) ** 3)) > 1.5, lo = Math.min(...v) / 2;
+  const f = log ? x => Math.log(Math.max(x, lo)) : x => x, s1 = sd(v.map(f)); return x => f(x) / s1; })(); }
+const OBS = {};
+function obs(m, c) { return OBS[m.id + c] ??= (m.series?.[C.indexOf(c)] || []).map((v, i) => [m.years[i], v]).filter(p => p[1] != null); }
+const nearestObs = (o, y, tol) => { const p = o.reduce((b, q) => !b || Math.abs(q[0] - y) <= Math.abs(b[0] - y) ? q : b, null); return p && Math.abs(p[0] - y) <= tol ? p : null; };
+const clip = v => Math.max(-2.5, Math.min(2.5, v));
+// Change from the start year to the latest figure; null when the data does not cover enough of the period
+function change(m, c, y0) { const o = obs(m, c), s = nearestObs(o, y0, 3), e = o.at(-1); if (!s || e[0] < 2015 || e[0] - s[0] < Math.max(4, (2024 - y0) / 2)) return null;
+  const f = scl(m); return { m, s, e, o: o.filter(p => p[0] >= s[0]), d: clip(f(e[1]) - f(s[1])) }; }
+function peerChange(m, c, s, e) { const f = scl(m), v = C.filter(x => x !== c).map(x => { const o = obs(m, x), a = nearestObs(o, s, 2), b = nearestObs(o, e, 2); return a && b && b[0] > a[0] ? clip(f(b[1]) - f(a[1])) : null; }).filter(x => x != null); return v.length >= 10 ? med(v) : null; }
+// Average change since the start for one country, year by year, with up always meaning better
+function path(c, ms, y0, yrs) { const per = {};
+  for (const m of ms) { const x = change(m, c, y0); if (!x) continue; const f = scl(m), b = f(x.s[1]);
+    (per[m.domain] ??= []).push(yrs.map(y => { const i = x.o.findIndex(p => p[0] >= y), q = x.o[i], p = x.o[i - 1]; const v = i < 0 ? x.e[1] : i === 0 || q[0] === y ? q[1] : p[1] + (q[1] - p[1]) * (y - p[0]) / (q[0] - p[0]); return m.dir * clip(f(v) - b); })); }
+  const n = Object.values(per).flat().length, d = Object.values(per).filter(l => l.length >= 2 || Object.keys(per).length === 1); if (n < 3 || !d.length) return null; const p = yrs.map((_, i) => mean(d.map(l => mean(l.map(v => v[i]))))); return p.map(v => v - p[0]); }
+function spark(x, color) { const W = 90, H = 26, v = x.o.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v), X = y => 4 + (y - x.s[0]) / (x.e[0] - x.s[0]) * (W - 8), Y = q => hi === lo ? H / 2 : H - 4 - (q - lo) / (hi - lo) * (H - 8);
+  return h("svg", { viewBox: `0 0 ${W} ${H}`, class: "spark", "aria-hidden": "true" }, h("polyline", { points: x.o.map(p => `${X(p[0])},${Y(p[1])}`).join(" "), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-linejoin": "round" }), h("circle", { cx: X(x.e[0]), cy: Y(x.e[1]), r: 3.5, fill: color })); }
+function vTrend() {
+  const c = S.c, y0 = +S.since, kind = S.kind, inKind = m => !kind || (kind === "good" ? m.dir > 0 : m.dir < 0), pool = GM().filter(m => S.dom === "All areas" || m.domain === S.dom);
+  const all = pool.map(m => change(m, c, y0)).filter(Boolean).map(x => { const p = peerChange(x.m, c, x.s[0], x.e[0]), k = x.m.dir || 1; return { ...x, good: x.d * x.m.dir, vs: p == null ? null : (x.d - p) * k }; });
+  const J = all.filter(x => x.m.dir && inKind(x.m)), up = J.filter(x => x.good >= SMALL).sort((a, b) => b.good - a.good), down = J.filter(x => x.good <= -SMALL).sort((a, b) => a.good - b.good), flat = J.filter(x => Math.abs(x.good) < SMALL), neutral = all.filter(x => !x.m.dir).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  const missing = pool.filter(m => m.dir && inKind(m)).length - J.length, arrow = m => m.dir > 0 ? " ↑" : m.dir < 0 ? " ↓" : "";
+  const versus = (x, n) => x.vs == null ? "–" : Math.abs(x.vs) < SMALL ? "Similar" : n ? (x.vs > 0 ? "More upward" : "More downward") : x.vs > 0 ? "Better" : "Worse";
+  const rows = (l, color, n) => table(["Measure", "Path", "Then → now", "Change vs. peers"], l.map(x => [go(x.m.label + arrow(x.m), { view: "measures", m: x.m.id, a: c }), spark(x, color), h("span", {}, `${fmt(x.m, x.s[1])} → ${fmt(x.m, x.e[1])}`, h("div", { class: "small" }, `${x.s[0]}–${x.e[0]}`)), versus(x, n)]), 2);
+  const list = (title, l, color, empty, n) => h("div", { class: "card" }, h("h3", {}, `${title} (${l.length})`), l.length ? rows(l.slice(0, 12), color, n) : h("p", {}, empty), l.length > 12 ? h("details", {}, h("summary", {}, `Show ${l.length - 12} more`), rows(l.slice(12), color, n)) : null);
+  // overall line, this country against the others
+  const JM = J.map(x => x.m), yrs = []; for (let y = y0; y <= 2024; y++) yrs.push(y);
+  const lines = C.map(x => [x, path(x, JM, y0, yrs)]).filter(x => x[1]), mine = lines.find(x => x[0] === c)?.[1], others = lines.filter(x => x[0] !== c).map(x => x[1]);
+  let chart = h("p", {}, "Not enough history for an overall line. Try a wider area or a later start year.");
+  if (mine && others.length) { const avg = yrs.map((_, i) => mean(others.map(o => o[i]))), W = 620, H = 330, L = 46, R = 112, flatv = [...others.flat(), ...mine, 0], lo = Math.min(...flatv), hi = Math.max(...flatv), X = y => L + (y - y0) / (2024 - y0) * (W - L - R), Y = v => 22 + (hi - v) / (hi - lo || 1) * (H - 60), pts = v => v.map((q, i) => `${X(yrs[i])},${Y(q)}`).join(" ");
+    let ya = Y(mine.at(-1)), yb = Y(avg.at(-1)); if (Math.abs(ya - yb) < 16) { const mid = (ya + yb) / 2, s = ya <= yb ? 1 : -1; ya = mid - 8 * s; yb = mid + 8 * s; }
+    const place = 1 + others.filter(o => o.at(-1) > mine.at(-1)).length;
+    chart = [h("p", { class: "small" }, `Average change across ${JM.length} measures, with up always meaning better. ${c} ranks ${place} of ${lines.length} for improvement since ${y0}. Countries that started low have more room to improve.`),
+      h("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${c}: overall change since ${y0} is ${sgn(mine.at(-1))}, other countries average ${sgn(avg.at(-1))}. Rank ${place} of ${lines.length}.` }, h("text", { x: L, y: 12 }, "↑ Better"), h("text", { x: L, y: H - 24 }, "↓ Worse"), h("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "var(--axis)" }), h("text", { x: L - 6, y: Y(0) + 4, "text-anchor": "end" }, String(y0)),
+        ticks(y0, 2024, 5).filter(t => t % 1 === 0).map(t => h("text", { x: X(t), y: H - 6, "text-anchor": "middle" }, String(t))), others.map(o => h("polyline", { points: pts(o), fill: "none", stroke: "var(--mute)", opacity: .3 })), h("polyline", { points: pts(avg), fill: "none", stroke: "var(--ink2)", "stroke-width": 2 }), h("polyline", { points: pts(mine), fill: "none", stroke: "var(--s1)", "stroke-width": 2.5, "stroke-linejoin": "round" }), h("circle", { cx: X(2024), cy: Y(mine.at(-1)), r: 4, fill: "var(--s1)" }),
+        h("text", { x: W - R + 10, y: ya + 4, class: "on" }, c), h("text", { x: W - R + 10, y: yb + 4 }, "Peer average")), h("p", { class: "small" }, "Faint lines are the other countries. When a measure stops before 2024, its last figure is carried forward.")]; }
+  // better to the right, worse to the left
+  const areas = D.domains.map(d => [d, down.filter(x => x.m.domain === d).length, up.filter(x => x.m.domain === d).length, flat.filter(x => x.m.domain === d).length]).filter(x => x[1] + x[2] + x[3]), mx = Math.max(1, ...areas.flatMap(x => [x[1], x[2]])), mid = 330, u = 130 / mx;
+  const bars = h("svg", { viewBox: `0 0 490 ${areas.length * 34 + 26}`, role: "group", "aria-label": "Measures getting better and worse in each area" }, h("text", { x: mid - 8, y: 12, "text-anchor": "end" }, "← Worse"), h("text", { x: mid + 8, y: 12 }, "Better →"), areas.map(([d, w, b, f], i) => { const y = i * 34 + 24; return h("g", { tip: `${d}\n${b} getting better\n${w} getting worse\n${f} little change` }, h("rect", { x: 0, y, width: 490, height: 32, fill: "transparent" }), h("text", { x: 176, y: y + 20, "text-anchor": "end", class: "on" }, d),
+    w ? h("rect", { x: mid - 1 - w * u, y: y + 8, width: w * u, height: 16, rx: 3, fill: "var(--neg)" }) : null, b ? h("rect", { x: mid + 1, y: y + 8, width: b * u, height: 16, rx: 3, fill: "var(--s1)" }) : null, h("text", { x: mid - 7 - w * u, y: y + 20, "text-anchor": "end", class: "on" }, String(w)), h("text", { x: mid + 7 + b * u, y: y + 20, class: "on" }, String(b))); }), h("line", { x1: mid, x2: mid, y1: 20, y2: areas.length * 34 + 24, stroke: "var(--axis)" }));
+  return [h("h2", {}, `${c}: ${up.length} getting better, ${down.length} getting worse`), h("p", { class: "sub" }, `Change since about ${y0} on ${kind ? `${kind} measures` : "good and bad measures"}. Another ${flat.length} barely moved.`),
+    h("div", { class: "controls" }, pick("Country", "c", countryOpts), pick("Since", "since", ["1995", "2000", "2010", "2015"].map(y => [y, y])), pick("Area", "dom", ["All areas", ...D.domains].map(d => [d, d])), pick("Type of measure", "kind", [["", "Good and bad"], ["good", "Good only (more is better)"], ["bad", "Bad only (more is worse)"]]), h("button", { onclick: openEditor }, changed() ? `Good, bad or neutral (${changed()} changed)` : "Change good, bad or neutral")),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, "Overall direction"), chart), h("div", { class: "card" }, h("h3", {}, "By area"), h("p", { class: "small" }, "Number of measures moving each way."), areas.length ? bars : h("p", {}, "No measures to show."))),
+    h("p", { class: "small" }, "↑ good: more is better. ↓ bad: more is worse, so a fall is an improvement. Biggest changes first. “Change vs. peers” compares how far things moved, not who is ahead."),
+    h("div", { class: "grid" }, list("Getting better", up, "var(--s1)", "Nothing has clearly improved."), list("Getting worse", down, "var(--neg)", "Nothing has clearly got worse.")),
+    h("div", { class: "grid" }, h("div", { class: "card" }, h("h3", {}, `Little change (${flat.length})`), flat.length ? h("details", {}, h("summary", {}, "Show measures"), rows(flat, "var(--ink2)")) : null), kind ? null : list("Neutral: just rising or falling", neutral, "var(--ink2)", "No neutral measures here.", true)),
+    h("p", { class: "small" }, `This compares two points in time, so one unusual year can sway a result; check the path. Several health figures end in 2021, during the pandemic, which makes them look worse. “Little change” means less than a fifth of the typical spread between countries.${missing ? ` ${missing} measures are left out because they lack enough history for ${c}.` : ""}`)]; }
+
+/* ---------- good / bad editor ---------- */
+function openEditor() {
+  const list = h("div", { class: "edit" }), count = h("span", { class: "small", role: "status" }), find = h("input", { type: "search", placeholder: "Find a measure", "aria-label": "Find a measure" });
+  const tally = () => count.textContent = changed() ? `${changed()} changed from the defaults` : "Using the defaults";
+  const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...D.domains.map(d => [d, OK.filter(m => m.domain === d && m.label.toLowerCase().includes(q))]).filter(x => x[1].length).map(([d, l]) => h("section", {}, h("h3", {}, d), l.map(m => { const tag = h("span", { class: "small" }), mark = () => tag.textContent = (m.dir !== m.dir0 ? " changed" : "") + (m.flags.includes("dup") ? " (overlaps another measure, so not counted in Trends)" : ""); mark();
+      return h("fieldset", {}, h("legend", {}, m.label, tag), [[1, "Good"], [0, "Neutral"], [-1, "Bad"]].map(([v, t]) => h("label", {}, h("input", { type: "radio", name: "gb-" + m.id, checked: m.dir === v, onchange: () => { choose(m.id, v); mark(); tally(); } }), h("span", {}, t)))); })))); if (!list.children.length) list.append(h("p", {}, "No measure matches.")); };
+  const box = h("dialog", { "aria-labelledby": "gb-title", onclose: () => box.remove() }, h("h2", { id: "gb-title" }, "What counts as good or bad?"), h("p", { class: "small" }, "Good: more is better. Bad: more is worse. Neutral: neither. Your choices apply to every page and are saved in this browser only."),
+    h("div", { class: "controls" }, find, h("button", { onclick: () => { MINE = {}; saveMine(); fill(); tally(); } }, "Reset to defaults"), h("button", { onclick: () => box.close() }, "Done"), count), list);
+  find.addEventListener("input", fill); fill(); tally(); document.body.append(box); box.showModal(); }
 
 /* ---------- Compare ---------- */
 function vCompare() {
@@ -281,12 +353,13 @@ function vMeasures() {
     h("div", { class: "card" }, h("details", {}, h("summary", {}, "All measures, coverage and how each is used"), table(["Measure", "Area", "Better when", "Countries", "Typical year", "Use"], [...D.measures.map(x => { const y = (x.year || []).filter(Boolean).sort(); return [go(x.label, { m: x.id }), x.domain, x.dir > 0 ? "higher" : x.dir < 0 ? "lower" : "no clear direction", String(x.n), y.length ? String(y[y.length >> 1]) : "–", STAT[x.status]]; }), ...Object.entries(D.unavailable).map(([a, b]) => [a, "–", "–", "0", "–", "Not available: " + b])], 9)))]; }
 
 /* ---------- routing ---------- */
-const V = { groups: vGroups, country: vCountry, compare: vCompare, relate: vRelate, trade: vTrade, measures: vMeasures };
+const V = { groups: vGroups, country: vCountry, trend: vTrend, compare: vCompare, relate: vRelate, trade: vTrade, measures: vMeasures };
 function render() {
   S = { ...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) }; tip.hidden = true;
   if (!V[S.view]) S.view = "groups"; for (const k of ["c", "a", "b"]) if (!C.includes(S[k])) S[k] = DEF[k]; if (S.d && !C.includes(S.d)) S.d = "";
-  for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (!GT[S.gt]) S.gt = "map"; if (S.dom !== "All areas" && !D.domains.includes(S.dom)) S.dom = DEF.dom; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
+  for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (!GT[S.gt]) S.gt = "map"; if (!["1995", "2000", "2010", "2015"].includes(S.since)) S.since = DEF.since; if (!["", "good", "bad"].includes(S.kind)) S.kind = ""; if (S.dom !== "All areas" && !D.domains.includes(S.dom)) S.dom = DEF.dom; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
   document.getElementById("nav").replaceChildren(...Object.entries(VIEWS).map(([k, t]) => { const p = new URLSearchParams(); for (const q in S) if (q !== "view" && S[q] !== DEF[q]) p.set(q, S[q]); p.set("view", k); return h("a", { href: "#" + p, "aria-current": k === S.view ? "page" : null }, t); }));
   main.replaceChildren(...V[S.view]().flat(9).filter(Boolean)); }
-document.getElementById("foot").textContent = `Data: Our World in Data and its original sources, downloaded ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures.`;
+document.getElementById("foot").textContent = `Data: Our World in Data and its original sources, downloaded ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures. `;
+document.getElementById("foot").append(h("button", { class: "link", onclick: openEditor }, "Change what counts as good or bad"));
 addEventListener("hashchange", render); render();
