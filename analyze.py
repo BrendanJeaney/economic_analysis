@@ -1,4 +1,4 @@
-"""Turn data/raw into app/data.js: tidy values, correlations, clusters and similarity inputs.
+"""Turn data/raw into docs/data.js: tidy values, correlations, clusters and similarity inputs.
 
     python analyze.py
 """
@@ -227,7 +227,7 @@ def main():
                corr=dict(rho=tri(R["rho"], 2), partial=tri(R["partial"], 2), within=tri(R["within"], 2), q=tri(R["q"], 4), n=tri(R["n"], 0)),
                families=fam, clusters=blocks, unavailable=UNAVAILABLE, fresh=FRESH)
     js = "window.DATA=" + json.dumps(out, separators=(",", ":"), ensure_ascii=False, allow_nan=False, default=lambda v: v.item()) + ";"
-    (Path(__file__).parent / "app" / "data.js").write_text(js, encoding="utf8")
+    (Path(__file__).parent / "docs" / "data.js").write_text(js, encoding="utf8")
     st = pd.Series([m["status"] for m in ms]).value_counts()
     print(st.to_string()); print(f"{len(pairs)} pairs, {sum(q < .05 for q in R['q'][~np.isnan(R['q'])])} with q<0.05; data.js {len(js)/1e6:.1f} MB")
     for k, b in blocks.items(): print(k, len(b["measures"]), "measures, best k", b["best"], {x: (v["sil"], v["stability"]) for x, v in b["k"].items()}, "left out:", [c for c in COUNTRIES if c not in b["countries"]])

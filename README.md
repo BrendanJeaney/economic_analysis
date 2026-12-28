@@ -2,13 +2,13 @@
 
 Compares 39 high-income countries on the measures in `interesting_measures.txt`, using Our World in Data.
 
-**Open the app:** double-click `app/index.html`. No server or internet needed.
+**Open the app:** double-click `docs/index.html`. No server or internet needed.
 
 **Update the data:**
 
     pip install pandas scipy scikit-learn
     python fetch.py --refresh    # download all charts into data/raw
-    python analyze.py            # rebuild app/data.js
+    python analyze.py            # rebuild docs/data.js
 
 **Change what is included:** edit `catalog.py`. It holds the country list, the chart behind each measure,
 whether higher or lower counts as better, and notes. Run both commands again (without `--refresh`) afterwards.
