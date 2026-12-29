@@ -13,11 +13,11 @@ RAW = Path(__file__).parent / "data" / "raw"
 def fname(chart):
     return re.sub(r"[^A-Za-z0-9]+", "_", chart)[:120]
 
-def get(url):
+def get(url, timeout=40):
     for attempt in range(3):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (data script)"})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
