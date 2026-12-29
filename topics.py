@@ -25,7 +25,8 @@ m("a_care", A, "Childcare costs for two earners", "outcome", "-", "%", "costly c
 m("a_food", A, "Share of spending that goes on food", "outcome", "-", "%", "food taking a big bite of budgets", "food taking a small share of budgets", "USDA via Our World in Data", _OW + "share-of-consumer-expenditure-spent-on-food", "Food bought to eat at home, as a share of all consumer spending. The share falls as countries get richer.", core=True, unitLong="% of consumer spending"),
 m("a_util", A, "Share of spending on energy and water at home", "outcome", "-", "%", "heavy utility bills", "light utility bills", "OECD, Household spending by purpose", _x("DSD_NAMAIN10@DF_TABLE5A_T501", "OECD.SDD.NAD"), "Electricity, gas, heating, water and waste services, as a share of all household spending.", unitLong="% of household spending"),
 m("a_trans", A, "Share of spending on transport", "outcome", "-", "%", "heavy transport costs", "light transport costs", "OECD, Household spending by purpose", _x("DSD_NAMAIN10@DF_TABLE5A_T501", "OECD.SDD.NAD"), "Cars, fuel, repairs and public transport, as a share of all household spending.", "Counts spending inside the country, including by visitors. A high share can also reflect choice, such as bigger cars.", unitLong="% of household spending"),
-m("a_oop", A, "Health costs paid out of pocket", "outcome", "-", "%", "a lot of health costs paid out of pocket", "few health costs paid out of pocket", "WHO via Our World in Data", _OW + "share-of-out-of-pocket-expenditure-on-healthcare", "Share of all health spending that patients pay directly.", "A small share of a very large bill can still be a lot of money. Insurance premiums are not included, which matters most for the United States and Switzerland.", True, "% of health spending"),
+m("a_health", A, "Health costs vs. take-home pay", "outcome", "-", "%", "high health costs", "low health costs", "WHO via Our World in Data, OECD, KFF (US premiums) and Swissinfo (Swiss premiums)", _OW + "out-of-pocket-expenditure-per-capita-on-healthcare", "What the average person pays directly for health care, plus premiums workers must pay themselves, as a share of take-home pay on a median wage.", "Premiums are added for the United States (the average worker's share of an employer plan) and Switzerland (the compulsory premium). People in the United States who buy their own insurance often pay more. Elsewhere, care paid through taxes is already taken out of take-home pay, and voluntary insurance is not counted. The United States and Switzerland have no history here because the premium figures cover one year.", True, "% of take-home pay"),
+m("a_oop", A, "Share of health spending paid out of pocket", "context", "0", "%", "a large share of health spending paid out of pocket", "a small share of health spending paid out of pocket", "WHO via Our World in Data", _OW + "share-of-out-of-pocket-expenditure-on-healthcare", "Share of all health spending that patients pay directly.", "This shows how care is paid for, not how much people pay. A small share of a very large bill can still be a lot of money, as in the United States.", False, "% of health spending"),
 m("a_infl", A, "Price rises over five years", "outcome", "-", "%", "steep recent price rises", "mild recent price rises", "World Bank and IMF via Our World in Data", _OW + "inflation-of-consumer-prices", "Total rise in consumer prices over the latest five years, worked out from yearly inflation.", core=True, unitLong="% over five years"),
 m("a_wage", A, "Real wage growth over ten years", "outcome", "+", "%", "fast wage growth", "slow wage growth", _SAE, _x("DSD_EARNINGS@AV_AN_WAGE", "OECD.ELS.SAE"), "Change in the median full-time wage over the latest ten years, after inflation.", "The OECD publishes average wages only. The median is worked out from how the minimum wage compares with both, or from Eurostat pay surveys where there is no minimum wage, so treat small gaps as ties.", core=True, unitLong="% over ten years"),
 m("a_frag", A, "People with little to fall back on", "outcome", "-", "%", "thin savings", "solid savings", "OECD, Wealth distribution", _x("DSD_WEALTH@DF_WEALTH", "OECD.WISE.INE"), "People who are not poor by income but whose savings could not keep them above the poverty line for three months.", "Survey years differ by country.", unitLong="% of people"),
@@ -78,7 +79,7 @@ o("Pay", "Take-home pay on a median wage, and how much the median wage has grown
 o("Housing", "What renters pay, and whether home prices have run ahead of incomes and inflation.", "a_rent a_ydh a_rhp"),
 o("Childcare", "Full-time care for two small children, after subsidies.", "a_care"),
 o("Everyday bills", "How much of all spending goes on food, energy, water and transport.", "a_food a_util a_trans", "These shares fall as countries get richer."),
-o("Health costs", "The share of health spending that patients pay themselves.", "a_oop", "Insurance premiums are not included, which flatters the United States and Switzerland."),
+o("Health costs", "What people pay directly for care, plus their own premiums, compared with take-home pay on a median wage.", "a_health", "Premiums are added for the United States and Switzerland. Elsewhere most care is paid through taxes, which are already taken out of take-home pay."),
 o("Rising prices", "How much prices have gone up in five years.", "a_infl"),
 o("Room to breathe", "How many people are poor, or could not get by for three months on their savings.", "a_pov a_frag")],
 L: [
@@ -105,22 +106,22 @@ PREMIUMS = {
 }
 
 # Extra outcomes and policies that already exist in catalog.py and matter for a topic page
-OUTCOMES = {A: "a_net a_rent a_ydh a_care a_food a_util a_trans a_oop a_infl a_wage a_frag a_pov".split(),
+OUTCOMES = {A: "a_net a_rent a_ydh a_care a_food a_util a_trans a_health a_infl a_wage a_frag a_pov".split(),
             L: "l_wage l_low l_gwg a_pov unemployment employment female_emp hours neet productivity life_sat".split()}
-POLICIES = {A: "a_tax a_social a_minc social_spend health_gdp a_price".split(),
+POLICIES = {A: "a_tax a_social a_minc social_spend health_gdp a_oop a_price".split(),
             L: "l_epl l_temp l_cbc l_tud l_nrr2 l_nrr13 l_mat l_pat l_min".split()}
 
 # Existing measures that describe what governments choose. Everything with a better direction is an outcome, the rest is context.
 POLICY_IDS = "health_gdp health_pc gov_spend social_spend tax top_tax edu_gdp edu_gov edu_primary military days_off unemp_benefit protected_land rd_gdp aid lgbt uhc".split()
 
 # The few measures each topic sends to the Overall page. Topics get equal weight.
-OVERALL = {"Life in general": "life_exp life_sat gini trust_gov".split(), A: "a_net a_rent a_care a_oop".split(), L: "l_epl l_cbc l_nrr13 l_mat".split()}
+OVERALL = {"Life in general": "life_exp life_sat gini trust_gov".split(), A: "a_net a_rent a_care a_health".split(), L: "l_epl l_cbc l_nrr13 l_mat".split()}
 # Wording for existing measures used on the Overall page
 WORDS = {"life_exp": ("long lives", "shorter lives"), "life_sat": ("high life satisfaction", "low life satisfaction"), "gini": ("wide income gaps", "narrow income gaps"), "trust_gov": ("high trust in government", "low trust in government")}
 
 # Who to learn from: weak spots to look for, and the policies or conditions worth comparing for each
 LEARN = {
-"a_net": "a_tax l_min l_cbc edu_gdp rd_gdp", "a_rent": "a_social a_minc social_spend l_min", "a_care": "a_tax l_mat l_pat social_spend edu_gdp", "a_oop": "health_gdp health_pc social_spend",
+"a_net": "a_tax l_min l_cbc edu_gdp rd_gdp", "a_rent": "a_social a_minc social_spend l_min", "a_care": "a_tax l_mat l_pat social_spend edu_gdp", "a_health": "a_oop health_gdp health_pc social_spend",
 "a_wage": "l_cbc l_min l_epl edu_gdp rd_gdp", "a_frag": "a_minc a_tax a_social social_spend", "a_pov": "a_minc social_spend l_min l_cbc l_nrr13 a_tax",
 "l_gwg": "l_pat l_mat a_care l_cbc l_min", "l_low": "l_min l_cbc l_tud l_epl", "unemployment": "l_epl l_temp l_nrr2 l_nrr13 l_cbc a_tax", "female_emp": "a_care l_pat l_mat a_tax", "neet": "edu_gdp l_temp l_epl l_min",
 "hours": "l_cbc l_tud a_tax", "productivity": "rd_gdp edu_gdp l_epl l_cbc", "gini": "social_spend a_minc l_cbc l_min", "life_exp": "health_gdp a_oop smoking obese_adult alcohol",
