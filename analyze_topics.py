@@ -126,6 +126,19 @@ def at_median(d67, d100=None):
 def single(measure, unit): return at_median(*[ox("tw", MEASURE=measure, UNIT_MEASURE=unit, HOUSEHOLD_TYPE="S_C0", INCOME_PRINCIPAL=a) for a in ("AW67", "AW100")])
 def jobless(month): return at_median(*[ox("nrr", INCOME_PREV=a, UNEMP_DURATION=month) for a in ("AW67", "AW100")])
 
+def direct_health():
+    """Out-of-pocket health spending per person as a share of median take-home pay, both in the same year's dollars."""
+    d = ow("out-of-pocket-expenditure-per-capita").merge(single("NIAT", "USD_PPP"), on=["entity", "year"], suffixes=("", "_net"))
+    return d.assign(value=100 * d.value / d.value_net)[["entity", "year", "value"]]
+def health_costs():
+    """The same plus the premiums in topics.PREMIUMS. Those cover one year, so these countries keep only their latest figure."""
+    d = direct_health(); net = single("NIAT", "XDC").sort_values("year").groupby("entity").value.last()
+    for c, p in T.PREMIUMS.items():
+        last = d[d.entity == c].year.max()
+        d = d[(d.entity != c) | (d.year == last)]
+        d.loc[d.entity == c, "value"] += 100 * p["single"] / net[c]
+    return d
+
 def frames():
     minus100 = lambda d: d.assign(value=d.value - 100)
     care = ox("ncc", HOUSEHOLD_TYPE="C_C2", INCOME_CURR="AW100", INCOME_PART="AW67")
@@ -135,7 +148,7 @@ def frames():
     pay = at_median(ox("wage"))
     f = dict(
         a_net=single("NIAT", "USD_PPP"), a_rent=tenure_years("HC12_A1", "Rent"),
-        a_ydh=recent(minus100(ox("house", MEASURE="HPI_YDH"))), a_care=care, a_food=ow("share-of-consumer"), a_oop=ow("share-of-out-of-pocket"), a_util=share("CP044", "CP045"), a_trans=share("CP07"),
+        a_ydh=recent(minus100(ox("house", MEASURE="HPI_YDH"))), a_care=care, a_food=ow("share-of-consumer"), a_oop=ow("share-of-out-of-pocket"), a_health=health_costs(), a_util=share("CP044", "CP045"), a_trans=share("CP07"),
         a_infl=growth(common(ow("inflation")), 5, True), a_wage=growth(pay, 10), a_frag=ox("wealth"), a_pov=ox("idd", AGE="_T"),
         a_rhp=minus100(ox("house", MEASURE="RHP")), a_price=price_level("E011"),
         a_tax=tw(MEASURE="NPATR", HOUSEHOLD_TYPE="C_C2", INCOME_PRINCIPAL="AW100", INCOME_SPOUSE="AW67"), a_social=subsidised(), a_minc=ox("ia", HOUSEHOLD_TYPE="S_C0"),
@@ -207,7 +220,7 @@ def trend_lines(f, infl, rate):
         ("home", "Housing costs", "-", "%", "Rent or mortgage payments as a share of income. Germany changed its survey in 2015, so its earlier figures do not match later ones exactly.", [("Renters", tenure_years("HC12_A1", "Rent")), ("Owners with a mortgage", tenure_years("HC12_A1", "Owner")), ("Renters, poorest fifth", quintile_history("Rent", 0)), ("Renters, middle fifth", quintile_history("Rent", 2)), ("Renters, richest fifth", quintile_history("Rent", 4))]),
         ("care", "Childcare costs", "-", "%", "Full-time care for two children aged 2 and 3, after subsidies, as a share of disposable income.", [("Couple, average + lower wage", care("C_C2", "AW100", "AW67")), ("Couple, two lower wages", care("C_C2", "AW67", "AW67")), ("Couple, two average wages", care("C_C2", "AW100", "AW100")), ("Single parent, lower wage", care("S_C2", "AW67", "_Z"))]),
         ("bills", "Share of spending", "-", "%", "How much of all household spending goes on each of these.", [("Food at home", f["a_food"]), ("Energy and water at home", f["a_util"]), ("Transport", f["a_trans"])]),
-        ("health", "Health costs paid out of pocket", "-", "%", "Share of all health spending that patients pay directly.", [("Everyone", f["a_oop"])]),
+        ("health", "Health costs paid directly", "-", "%", "What the average person pays directly for care, as a share of take-home pay on a median wage. Insurance premiums are left out because there is no yearly record, so the United States and Switzerland cost more than shown.", [("Everyone", direct_health())]),
         ("house", "Home prices", "-", "index", "2015 is 100, so this shows change and not which country is dearest.", [("After inflation", ox("house", MEASURE="RHP")), ("Compared with incomes", ox("house", MEASURE="HPI_YDH"))]),
         ("wages", "Pay before tax", "+", "$", "Yearly full-time pay after inflation, adjusted for local prices. Half of workers earn less than the median.", [("Median wage", f["l_wage"]), ("Average wage", ox("wage"))]),
         ("infl", "Inflation", "-", "%", "Yearly rise in consumer prices.", [("Everyone", infl)]),

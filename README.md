@@ -40,6 +40,8 @@ own browser; `catalog.py` and `topics.py` hold the defaults.
   sorting and compared afterwards. "Clear" and "likely" come from shuffling countries between types 1,000 times.
 - **Household budget** is a model: OECD take-home pay for a set family, minus housing, childcare, a basic healthy diet and
   average out-of-pocket health costs, energy, water and transport. US and Swiss health premiums are added from the sources linked on the page.
+- **Health costs** are average out-of-pocket spending plus the premiums in `PREMIUMS` (`topics.py`), as a share of median take-home pay.
+  Premiums cover one year and only the US and Switzerland, so those two have no history on this measure. Update them by hand.
 - **Prices** compare price levels at market exchange rates (OECD average is 100), or divide them by local take-home pay.
   Consumer price indices give the change over time. No official source with comparable purchase prices for homes was found.
 - None of this shows cause and effect.
