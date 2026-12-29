@@ -1,21 +1,22 @@
 "use strict";
-const D = window.DATA, C = D.countries, M = Object.fromEntries(D.measures.map(m => [m.id, m]));
+const D = window.DATA, T = window.TOPICS, C = D.countries, ALL = [...D.measures, ...T.measures], M = Object.fromEntries(ALL.map(m => [m.id, m]));
 const IDX = Object.fromEntries(D.corrIds.map((id, i) => [id, i])), FAM = new Set(D.families.map(f => f.join("|")));
-const OK = D.corrIds.map(i => M[i]), COL = [1, 2, 3, 4, 5, 6].map(i => `var(--s${i})`);
+const OK = D.corrIds.map(i => M[i]), EDIT = [...OK, ...T.measures], AREAS = [...D.domains, ...T.ready], COL = [1, 2, 3, 4, 5, 6].map(i => `var(--s${i})`);
 const main = document.getElementById("main"), tip = document.getElementById("tip");
-const VIEWS = { groups: "Groups", country: "Country profile", trend: "Trends", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
-const DEF = { view: "groups", since: "2010", kind: "", gt: "map", g1: "0", g2: "1", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
+const VIEWS = { ranking: "Ranking", scores: "Country scores", groups: "Groups", country: "Country profile", trend: "Trends", compare: "Compare", relate: "Relationships", trade: "Trade-offs", measures: "Measures" };
+const TOP = { national: "National picture", afford: "Affordability", labor: "Labor laws & benefits" };
+const DEF = { nh: "", vs: "", v3: "", sh: "", yr: "", md: "", so: "", sd: "", oc: "", by: "", eq: "", pol: "h_pat", out: "female_emp", ry: "", ty: "2010", rel: "", as: "", item: "0", tr: "pay", who: "0", at: "types", ak: "", stat: "", fam: "couple", ten: "rent", sort: "", view: "ranking", since: "2010", kind: "", gt: "map", g1: "0", g2: "1", area: "All areas", k: "", c: "United States", a: "United States", b: "Germany", d: "", dom: "All areas", x: "hours", y: "life_sat", lever: "hours", side: "high", m: "life_exp", da: "Work", db: "Community & wellbeing", strict: "1" };
 let S = { ...DEF };
 
 /* ---------- what counts as good or bad ---------- */
 // Defaults come from catalog.py. Your changes are kept in this browser and used by every view.
 const KEY = "good-bad-choices"; let MINE = {};
 try { MINE = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { MINE = {}; }
-for (const m of D.measures) m.dir0 = m.dir;
-function applyMine() { for (const m of D.measures) m.dir = [1, 0, -1].includes(MINE[m.id]) ? MINE[m.id] : m.dir0; }
+for (const m of ALL) m.dir0 = m.dir;
+function applyMine() { for (const m of ALL) m.dir = [1, 0, -1].includes(MINE[m.id]) ? MINE[m.id] : m.dir0; }
 function choose(id, dir) { if (dir === M[id].dir0) delete MINE[id]; else MINE[id] = dir; saveMine(); }
 function saveMine() { try { localStorage.setItem(KEY, JSON.stringify(MINE)); } catch { /* storage blocked: choices last until the page closes */ } applyMine(); render(); }
-const changed = () => OK.filter(m => m.dir !== m.dir0).length;
+const changed = () => EDIT.filter(m => m.dir !== m.dir0).length;
 applyMine();
 
 /* ---------- helpers ---------- */
@@ -38,7 +39,8 @@ function hover(e, text) {
 }
 const num = v => v == null ? "–" : Math.abs(v) >= 1e9 ? +(v / 1e9).toPrecision(3) + "B" : Math.abs(v) >= 1e6 ? +(v / 1e6).toPrecision(3) + "M" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(+v.toPrecision(3));
 const shortUnit = m => m.unit && m.unit.length <= 9 ? m.unit : "";
-const fmt = (m, v) => { if (v == null) return "no data"; if (typeof v === "string") return v[0].toUpperCase() + v.slice(1); const u = shortUnit(m); return u === "%" ? num(v) + "%" : u[0] === "$" ? "$" + num(v) + u.slice(1) : num(v) + (u ? " " + u : ""); };
+const fmt = (m, v) => { if (v == null) return "no data"; if (typeof v === "string") return v[0].toUpperCase() + v.slice(1); const u = shortUnit(m); return u === "%" ? num(v) + "%" : u[0] === "$" ? "$" + num(v) + u.slice(1) : num(v) + (u ? " " + unitWord(v, u) : ""); };
+const unitWord = (v, u) => u === "weeks" && num(v) === "1" ? "week" : u;
 const val = (m, c) => m.latest ? m.latest[C.indexOf(c)] : null;
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const med = a => { a = [...a].sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; };
@@ -65,8 +67,11 @@ function set(o) { S = { ...S, ...o }; const p = new URLSearchParams(); for (cons
 const go = (text, o) => h("button", { class: "link", onclick: () => { set(o); scrollTo(0, 0); } }, text);
 function pick(label, key, opts, extra = {}) { // opts: [value,text] or {group:[...]}
   const mk = ([v, t]) => h("option", { value: v, selected: v === (extra.value ?? S[key]) }, t);
-  return h("label", {}, label, h("select", { id: "sel-" + key, onchange: e => { set({ [key]: e.target.value, ...extra.also }); document.getElementById("sel-" + key)?.focus(); } }, Array.isArray(opts) ? opts.map(mk) : Object.entries(opts).map(([g, o]) => h("optgroup", { label: g }, o.map(mk))))); }
-const countryOpts = C.map(c => [c, c]);
+  return h("label", {}, label, h("select", { id: "sel-" + key, onchange: e => { set(extra.to ? extra.to(e.target.value) : { [key]: e.target.value, ...extra.also }); document.getElementById("sel-" + key)?.focus(); } }, Array.isArray(opts) ? opts.map(mk) : Object.entries(opts).map(([g, o]) => h("optgroup", { label: g }, o.map(mk))))); }
+const countryOpts = C.map(c => [c, c]), noneOr = [["", "None"], ...countryOpts];
+// Pages about every country: one can be highlighted (c, or nobody when nh is on) and others added (vs, v3). Only the Compare tab needs two countries (a, b).
+const lit = () => S.nh && !(TOPIC[S.view] && S.at === "who") ? "" : S.c, chosen = () => [...new Set([lit(), S.vs].filter(Boolean))], light = c => ({ c, nh: "" });
+const pickLit = label => pick(label, "c", noneOr, { value: lit(), to: v => v ? light(v) : { nh: "1" } }), pickVs = () => pick("Compare with (optional)", "vs", noneOr);
 const mOpts = list => { const o = {}; for (const m of list) (o[m.domain] ??= []).push([m.id, m.label]); return o; };
 const table = (head, rows, numFrom = 1) => h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, head.map((x, i) => h("th", { class: i >= numFrom ? "n" : null, scope: "col" }, x)))), h("tbody", {}, rows.map(r => h("tr", {}, r.map((x, i) => h("td", { class: i >= numFrom ? "n" : null }, x)))))));
 function ticks(lo, hi, n = 5) { const s = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(s)), st = [1, 2, 5, 10].find(x => x * p >= s) * p, o = []; for (let t = Math.ceil(lo / st) * st; t <= hi + st * 1e-6; t += st) o.push(Math.abs(t) < st * 1e-6 ? 0 : t); return o; }
@@ -189,7 +194,7 @@ function vGroupAll() {
 
 /* ---------- Country ---------- */
 function domScore(c, d) { const p = OK.filter(m => m.domain === d && m.dir && !m.flags.includes("dup")).map(m => pct(m, c)).filter(x => x != null); return p.length >= 3 ? mean(p) : null; }
-function listed(c, ms) { return table(["Measure", "Value", "Rank", "Peer median"], ms.map(m => { const [r, n] = rank(m, c), o = m.latest.filter(x => x != null).sort((a, b) => a - b); return [go(m.label, { view: "measures", m: m.id, a: c }), fmt(m, val(m, c)), `${r} of ${n}`, fmt(m, o[o.length >> 1])]; })); }
+function listed(c, ms) { return table(["Measure", "Value", "Rank", "Peer median"], ms.map(m => { const [r, n] = rank(m, c), o = m.latest.filter(x => x != null).sort((a, b) => a - b); return [go(m.label, { view: "measures", m: m.id, nh: "" }), fmt(m, val(m, c)), `${r} of ${n}`, fmt(m, o[o.length >> 1])]; })); }
 function vCountry() {
   const c = S.c, dirM = OK.filter(m => m.dir && !m.flags.includes("dup") && val(m, c) != null).map(m => [m, pct(m, c)]).sort((a, b) => b[1] - a[1]);
   const i = C.indexOf(c), odd = OK.filter(m => !m.dir && !m.flags.includes("dup") && m.z[i] != null).sort((a, b) => Math.abs(b.z[i]) - Math.abs(a.z[i])).slice(0, 8), near = nearest(c), W = 520, L = 210;
@@ -230,7 +235,7 @@ function vTrend() {
   const J = all.filter(x => x.m.dir && inKind(x.m)), up = J.filter(x => x.good >= SMALL).sort((a, b) => b.good - a.good), down = J.filter(x => x.good <= -SMALL).sort((a, b) => a.good - b.good), flat = J.filter(x => Math.abs(x.good) < SMALL), neutral = all.filter(x => !x.m.dir).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   const missing = pool.filter(m => m.dir && inKind(m)).length - J.length, arrow = m => m.dir > 0 ? " ↑" : m.dir < 0 ? " ↓" : "";
   const versus = (x, n) => x.vs == null ? "–" : Math.abs(x.vs) < SMALL ? "Similar" : n ? (x.vs > 0 ? "More upward" : "More downward") : x.vs > 0 ? "Better" : "Worse";
-  const rows = (l, color, n) => table(["Measure", "Path", "Then → now", "Change vs. peers"], l.map(x => [go(x.m.label + arrow(x.m), { view: "measures", m: x.m.id, a: c }), spark(x, color), h("span", {}, `${fmt(x.m, x.s[1])} → ${fmt(x.m, x.e[1])}`, h("div", { class: "small" }, `${x.s[0]}–${x.e[0]}`)), versus(x, n)]), 2);
+  const rows = (l, color, n) => table(["Measure", "Path", "Then → now", "Change vs. peers"], l.map(x => [go(x.m.label + arrow(x.m), { view: "measures", m: x.m.id, nh: "" }), spark(x, color), h("span", {}, `${fmt(x.m, x.s[1])} → ${fmt(x.m, x.e[1])}`, h("div", { class: "small" }, `${x.s[0]}–${x.e[0]}`)), versus(x, n)]), 2);
   const list = (title, l, color, empty, n) => h("div", { class: "card" }, h("h3", {}, `${title} (${l.length})`), l.length ? rows(l.slice(0, 12), color, n) : h("p", {}, empty), l.length > 12 ? h("details", {}, h("summary", {}, `Show ${l.length - 12} more`), rows(l.slice(12), color, n)) : null);
   // overall line, this country against the others
   const JM = J.map(x => x.m), yrs = []; for (let y = y0; y <= 2024; y++) yrs.push(y);
@@ -259,7 +264,7 @@ function vTrend() {
 function openEditor() {
   const list = h("div", { class: "edit" }), count = h("span", { class: "small", role: "status" }), find = h("input", { type: "search", placeholder: "Find a measure", "aria-label": "Find a measure" });
   const tally = () => count.textContent = changed() ? `${changed()} changed from the defaults` : "Using the defaults";
-  const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...D.domains.map(d => [d, OK.filter(m => m.domain === d && m.label.toLowerCase().includes(q))]).filter(x => x[1].length).map(([d, l]) => h("section", {}, h("h3", {}, d), l.map(m => { const tag = h("span", { class: "small" }), mark = () => tag.textContent = (m.dir !== m.dir0 ? " changed" : "") + (m.flags.includes("dup") ? " (overlaps another measure, so not counted in Trends)" : ""); mark();
+  const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...AREAS.map(d => [d, EDIT.filter(m => m.domain === d && m.label.toLowerCase().includes(q))]).filter(x => x[1].length).map(([d, l]) => h("section", {}, h("h3", {}, d), l.map(m => { const tag = h("span", { class: "small" }), mark = () => tag.textContent = (m.dir !== m.dir0 ? " changed" : "") + (m.flags.includes("dup") ? " (overlaps another measure, so not counted in Trends)" : ""); mark();
       return h("fieldset", {}, h("legend", {}, m.label, tag), [[1, "Good"], [0, "Neutral"], [-1, "Bad"]].map(([v, t]) => h("label", {}, h("input", { type: "radio", name: "gb-" + m.id, checked: m.dir === v, onchange: () => { choose(m.id, v); mark(); tally(); } }), h("span", {}, t)))); })))); if (!list.children.length) list.append(h("p", {}, "No measure matches.")); };
   const box = h("dialog", { "aria-labelledby": "gb-title", onclose: () => box.remove() }, h("h2", { id: "gb-title" }, "What counts as good or bad?"), h("p", { class: "small" }, "Good: more is better. Bad: more is worse. Neutral: neither. Your choices apply to every page and are saved in this browser only."),
     h("div", { class: "controls" }, find, h("button", { onclick: () => { MINE = {}; saveMine(); fill(); tally(); } }, "Reset to defaults"), h("button", { onclick: () => box.close() }, "Done"), count), list);
@@ -329,14 +334,15 @@ function vTrade() {
     h("div", { class: "grid" }, block("Tends to come with better", true), block("Tends to come with worse", false)), h("p", { class: "small" }, "Dots, in order: unlikely to be chance, holds at equal GDP per person, moves together over time inside countries. A dash means it cannot be tested. Values are the median of each third.")]; }
 
 /* ---------- Measures ---------- */
-function vMeasures() {
-  const m = M[S.m], cs = [...new Set([S.a, S.b, S.d].filter(Boolean))], STAT = { ok: "Used everywhere", "size-driven total": "Shown only: depends on population size", category: "Shown only: a category", "no variation": "Shown only: nearly identical everywhere", "global series only": "Shown only: not published by country", outdated: `Shown only: data ends before ${D.fresh}`, "too few countries": "Shown only: too few countries", "not comparable": "Shown only: definitions differ by country" };
+// o: {list, view, title, more}. view = where links to a country lead. Topics pass their own list; the default is the national one.
+function vMeasures({ list = [...D.measures, ...T.measures.filter(m => D.domains.includes(m.domain))], country = c => ({ view: "country", c }), self = {}, extra = Object.entries(D.unavailable) } = {}) {
+  const m = list.includes(M[S.m]) ? M[S.m] : list.find(x => x.id === DEF.m) || list[0], cs = [...new Set([lit(), S.vs, S.v3].filter(Boolean))], STAT = { ok: "Used everywhere", "size-driven total": "Shown only: depends on population size", category: "Shown only: a category", "no variation": "Shown only: nearly identical everywhere", "global series only": "Shown only: not published by country", outdated: `Shown only: data ends before ${D.fresh}`, "too few countries": "Shown only: too few countries", "not comparable": "Shown only: definitions differ by country" };
   const parts = [];
   if (m.latest) { const rows = C.map((c, i) => [c, m.latest[i], m.year[i]]).filter(r => r[1] != null);
     if (!rows.length) parts.push(h("div", { class: "card" }, h("p", {}, "OWID has no data on this measure for the countries covered here.")));
     else if (m.status === "category") parts.push(h("div", { class: "card" }, table(["Country", "Value", "Year"], rows.map(r => [r[0], m.id === "montreal" ? "Member" : fmt(m, r[1]), r[2]]), 2)));
     else { rows.sort((a, b) => (m.dir < 0 ? 1 : -1) * (a[1] - b[1])); const W = 540, L = 130, w = 300, mx = Math.max(0, ...rows.map(r => r[1])), mn = Math.min(0, ...rows.map(r => r[1])), X = v => L + (v - mn) / (mx - mn || 1) * w;
-      parts.push(h("div", { class: "card" }, h("h3", {}, m.dir ? "Best to worst" : "High to low"), h("svg", { viewBox: `0 0 ${W} ${rows.length * 22}`, role: "group", "aria-label": m.label + " by country" }, rows.map(([c, v, y], i) => { const q = cs.indexOf(c); return h("g", { class: "hit", onclick: () => set({ view: "country", c }), tip: `${c}\n${fmt(m, v)} (${y})` }, h("rect", { x: 0, y: i * 22, width: W, height: 22, fill: "transparent" }), h("text", { x: L - 8, y: i * 22 + 15, "text-anchor": "end", class: "on" }, c),
+      parts.push(h("div", { class: "card" }, h("h3", {}, m.dir ? "Best to worst" : "High to low"), h("svg", { viewBox: `0 0 ${W} ${rows.length * 22}`, role: "group", "aria-label": m.label + " by country" }, rows.map(([c, v, y], i) => { const q = cs.indexOf(c); return h("g", { class: "hit", onclick: () => set(country(c)), tip: `${c}\n${fmt(m, v)} (${y})` }, h("rect", { x: 0, y: i * 22, width: W, height: 22, fill: "transparent" }), h("text", { x: L - 8, y: i * 22 + 15, "text-anchor": "end", class: "on" }, c),
         h("rect", { x: Math.min(X(0), X(v)), y: i * 22 + 4, width: Math.max(1, Math.abs(X(v) - X(0))), height: 14, rx: 3, fill: q >= 0 ? COL[q] : "var(--mute)" }), h("text", { x: Math.max(X(0), X(v)) + 6, y: i * 22 + 15 }, `${fmt(m, v)}${y < 2020 ? ` (${y})` : ""}`)); })))); } }
   const ser = m.world ? [["World", m.world[0], m.world[1], 0]] : m.series ? cs.map((c, q) => [c, m.years, m.series[C.indexOf(c)], q]).filter(x => x[2]) : [];
   if (ser.length || m.series?.some(Boolean)) { const W = 560, H = 380, L = 56, R = 104, all = (m.world ? [m.world[1]] : m.series.filter(Boolean)).flat().filter(v => v != null), ys = m.world ? m.world[0] : m.years;
@@ -345,21 +351,24 @@ function vMeasures() {
     const ends = ser.map(([n, y, v, q]) => { const i = v.findLastIndex(x => x != null); return { n, q, x: X(y[i]), y: Y(v[i]), ly: Y(v[i]) }; }).sort((a, b) => a.y - b.y); ends.forEach((e, i) => { if (i) e.ly = Math.max(e.ly, ends[i - 1].ly + 15); });
     const hair = h("line", { y1: 10, y2: H - 34, stroke: "var(--axis)", visibility: "hidden" }), svg = h("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": m.label + " over time" }, ticks(lo, hi).map(t => [h("line", { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }), h("text", { x: L - 8, y: Y(t) + 4, "text-anchor": "end" }, num(t))]), ticks(y0, y1, 5).filter(t => t % 1 === 0).map(t => h("text", { x: X(t), y: H - 14, "text-anchor": "middle" }, String(t))),
       m.world ? null : m.series.map(v => v && line(v, { stroke: "var(--mute)", "stroke-width": 1, opacity: .35 })), hair, ser.map(([, , v, q]) => line(v, { stroke: COL[q], "stroke-width": 2 })), ends.map(e => [h("circle", { cx: e.x, cy: e.y, r: 4, fill: COL[e.q], stroke: "var(--surface)", "stroke-width": 2 }), h("line", { x1: e.x + 6, y1: e.y, x2: W - R + 10, y2: e.ly, stroke: "var(--axis)" }), h("text", { x: W - R + 13, y: e.ly + 4, class: "on" }, e.n)]));
-    svg.addEventListener("pointermove", ev => { const b = svg.getBoundingClientRect(), yr = y0 + ((ev.clientX - b.left) * W / b.width - L) / (W - L - R) * (y1 - y0), i = ys.reduce((p, y, j) => Math.abs(y - yr) < Math.abs(ys[p] - yr) ? j : p, 0); hair.setAttribute("x1", X(ys[i])); hair.setAttribute("x2", X(ys[i])); hair.setAttribute("visibility", "visible");
+    if (ser.length) svg.addEventListener("pointermove", ev => { const b = svg.getBoundingClientRect(), yr = y0 + ((ev.clientX - b.left) * W / b.width - L) / (W - L - R) * (y1 - y0), i = ys.reduce((p, y, j) => Math.abs(y - yr) < Math.abs(ys[p] - yr) ? j : p, 0); hair.setAttribute("x1", X(ys[i])); hair.setAttribute("x2", X(ys[i])); hair.setAttribute("visibility", "visible");
       tip.textContent = ys[i] + "\n" + ser.map(x => `${fmt(m, x[2][i])}  ${x[0]}`).join("\n"); tip.hidden = false; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 220) + "px"; tip.style.top = ev.clientY + 16 + "px"; }); svg.addEventListener("pointerleave", () => { tip.hidden = true; hair.setAttribute("visibility", "hidden"); });
-    parts.push(h("div", { class: "card" }, h("h3", {}, "Over time"), h("div", {}, ser.map(x => h("span", { class: "key" }, mark(x[3]), x[0]))), svg, m.world ? null : h("p", { class: "small" }, "Faint lines are the other countries."))); }
-  return [h("h2", {}, m.label), h("p", { class: "sub" }, m.desc || m.unitLong), m.note ? h("p", {}, m.note) : null, h("p", { class: "small" }, [m.unitLong && `Unit: ${m.unitLong}. `, `Source: ${m.source}. `, h("a", { href: m.url, target: "_blank", rel: "noopener", style: "color:inherit" }, "Open on Our World in Data")]),
-    h("div", { class: "controls" }, pick("Measure", "m", mOpts(D.measures)), pick("Highlight", "a", countryOpts), pick("and", "b", countryOpts), pick("and", "d", [["", "None"], ...countryOpts])), h("div", { class: "grid" }, parts),
-    h("div", { class: "card" }, h("details", {}, h("summary", {}, "All measures, coverage and how each is used"), table(["Measure", "Area", "Better when", "Countries", "Typical year", "Use"], [...D.measures.map(x => { const y = (x.year || []).filter(Boolean).sort(); return [go(x.label, { m: x.id }), x.domain, x.dir > 0 ? "higher" : x.dir < 0 ? "lower" : "no clear direction", String(x.n), y.length ? String(y[y.length >> 1]) : "–", STAT[x.status]]; }), ...Object.entries(D.unavailable).map(([a, b]) => [a, "–", "–", "0", "–", "Not available: " + b])], 9)))]; }
+    parts.push(h("div", { class: "card" }, h("h3", {}, "Over time"), h("div", {}, ser.map(x => h("span", { class: "key" }, mark(x[3]), x[0]))), svg, m.world ? null : h("p", { class: "small" }, cs.length ? "Faint lines are the other countries." : "Each faint line is a country. Highlight one above to see its name and figures."))); }
+  return [h("h2", {}, m.label), h("p", { class: "sub" }, m.desc || m.unitLong), m.note ? h("p", {}, m.note) : null, h("p", { class: "small" }, [m.unitLong && `Unit: ${m.unitLong}. `, `Source: ${m.source}. `, h("a", { href: m.url, target: "_blank", rel: "noopener", style: "color:inherit" }, m.url.includes("ourworldindata") ? "Open on Our World in Data" : "Open the source")]),
+    h("div", { class: "controls" }, pick("Measure", "m", mOpts(list), { value: m.id }), pickLit("Highlight"), pick("And (optional)", "vs", noneOr), pick("And (optional)", "v3", noneOr)), h("div", { class: "grid" }, parts),
+    h("div", { class: "card" }, h("details", {}, h("summary", {}, "All measures, coverage and how each is used"), table(["Measure", "Area", "Kind", "Better when", "Countries", "Typical year", "Use"], [...list.map(x => { const y = (x.year || []).filter(Boolean).sort(); return [go(x.label, { ...self, m: x.id }), x.domain, cap(x.role || T.roles[x.id] || "context"), x.dir > 0 ? "higher" : x.dir < 0 ? "lower" : "no clear direction", String(x.n), y.length ? String(y[y.length >> 1]) : "–", STAT[x.status]]; }), ...extra.map(([a, b]) => [a, "–", "–", "–", "0", "–", "Not available: " + b])], 9)))]; }
 
 /* ---------- routing ---------- */
-const V = { groups: vGroups, country: vCountry, trend: vTrend, compare: vCompare, relate: vRelate, trade: vTrade, measures: vMeasures };
+const V = { ranking: vRanking, scores: vScores, groups: vGroups, country: vCountry, trend: vTrend, compare: vCompare, relate: vRelate, trade: vTrade, measures: vMeasures, afford: vAfford, labor: vLabor };
 function render() {
-  S = { ...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) }; tip.hidden = true;
-  if (!V[S.view]) S.view = "groups"; for (const k of ["c", "a", "b"]) if (!C.includes(S[k])) S[k] = DEF[k]; if (S.d && !C.includes(S.d)) S.d = "";
+  S = { ...DEF, ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) }; tip.hidden = true; rkClose();
+  if (!V[S.view]) S.view = "ranking"; if (S.sh !== "score") S.sh = ""; if (S.md !== "chg") S.md = ""; for (const k of ["c", "a", "b"]) if (!C.includes(S[k])) S[k] = DEF[k]; for (const k of ["d", "vs", "v3"]) if (S[k] && !C.includes(S[k])) S[k] = ""; if (S.nh !== "1") S.nh = "";
   for (const k of ["x", "y", "lever"]) if (IDX[S[k]] == null) S[k] = DEF[k]; if (!M[S.m]) S.m = DEF.m; if (!D.clusters[S.area]) S.area = DEF.area; if (!GT[S.gt]) S.gt = "map"; if (!["1995", "2000", "2010", "2015"].includes(S.since)) S.since = DEF.since; if (!["", "good", "bad"].includes(S.kind)) S.kind = ""; if (S.dom !== "All areas" && !D.domains.includes(S.dom)) S.dom = DEF.dom; if (S.k && !/^[3-6]$/.test(S.k)) S.k = "";
-  document.getElementById("nav").replaceChildren(...Object.entries(VIEWS).map(([k, t]) => { const p = new URLSearchParams(); for (const q in S) if (q !== "view" && S[q] !== DEF[q]) p.set(q, S[q]); p.set("view", k); return h("a", { href: "#" + p, "aria-current": k === S.view ? "page" : null }, t); }));
+  if (!TOPIC[S.view]?.tabs[S.at]) S.at = "types"; if (S.pol !== "none" && !T.history[S.pol]) S.pol = DEF.pol; if (!T.historyOutcomes.includes(S.out)) S.out = DEF.out; if (S.eq !== "1") S.eq = ""; if (!FAMILY[S.fam]) S.fam = "couple"; if (S.ten !== "own") S.ten = "rent"; if (S.sort !== "pct") S.sort = ""; if (!["2000", "2010", "2015", "2020"].includes(S.ty)) S.ty = "2010"; if (S.rel !== "pay") S.rel = ""; if (S.as !== "chg") S.as = ""; if (S.stat !== "mean") S.stat = ""; if (!/^[3-6]$/.test(S.ak)) S.ak = "";
+  const link = (k, t, on) => { const p = new URLSearchParams(); for (const q in S) if (q !== "view" && S[q] !== DEF[q] && !(k !== S.view && (TOPIC[k] || TOPIC[S.view]) && ["at", "ak", "tr", "who", "m", "oc", "so", "sd"].includes(q))) p.set(q, S[q]); p.set("view", k); return h("a", { href: "#" + p, "aria-current": on ? "page" : null }, t); }, nat = !!VIEWS[S.view], sub = document.getElementById("subnav");
+  document.getElementById("nav").replaceChildren(...Object.entries(TOP).map(([k, t]) => link(k === "national" ? (nat ? S.view : "ranking") : k, t, k === "national" ? nat : k === S.view)));
+  sub.hidden = !nat; sub.replaceChildren(...(nat ? Object.entries(VIEWS).map(([k, t]) => link(k, t, k === S.view)) : []));
   main.replaceChildren(...V[S.view]().flat(9).filter(Boolean)); }
-document.getElementById("foot").textContent = `Data: Our World in Data and its original sources, downloaded ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures. `;
+document.getElementById("foot").textContent = `Data: Our World in Data, the OECD and their original sources, last updated ${D.built}. ${C.length} high-income countries. Each figure is the latest available, so years differ between measures. `;
 document.getElementById("foot").append(h("button", { class: "link", onclick: openEditor }, "Change what counts as good or bad"));
 addEventListener("hashchange", render); render();
